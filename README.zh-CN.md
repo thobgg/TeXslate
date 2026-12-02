@@ -44,7 +44,7 @@ APK 见 [Releases](https://github.com/thobgg/TeXslate/releases) —— 请选择
 **arm64-v8a**（真机）。推荐使用 [Obtainium](https://github.com/ImranR98/Obtainium)
 以获得自动更新。
 
-目前处于 **alpha 阶段**：可用于真实文档，但仍在快速变化。
+目前处于 **beta 阶段**：可用于真实文档。
 
 ## 参与测试
 

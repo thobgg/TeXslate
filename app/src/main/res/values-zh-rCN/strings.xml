@@ -93,8 +93,8 @@
     <string name="project_none">未打开项目</string>
     <!-- UI label | EN: Open folder -->
     <string name="open_folder">打开文件夹</string>
-    <!-- project sidebar | EN: Tap the folder icon to open a project folder. All .tex files inside will appear here. -->
-    <string name="project_drawer_hint">点击文件夹图标以打开项目文件夹，其中所有 .tex 文件都会显示在这里。</string>
+    <!-- project sidebar | EN: Tap the folder icon to open a project folder. All .tex files inside will appear here. Android does not allow “Download” itself as a project folder — keep your files under “Documents”, or pick a subfolder of Download. -->
+    <string name="project_drawer_hint">点击文件夹图标以打开项目文件夹，其中所有 .tex 文件都会显示在这里。Android 不允许将“Download”（下载）本身用作项目文件夹 —— 请把文件放在“Documents”（文档）下，或选择 Download 的子文件夹。</string>
 
     <!-- PDF 预览 -->
     <!-- PDF preview pane | EN: No PDF loaded -->
@@ -263,8 +263,6 @@
     <!-- 顶栏 -->
     <!-- top app bar | EN: Project -->
     <string name="header_project">项目</string>
-    <!-- top app bar | EN: TeXslate — %1$s -->
-    <string name="header_title_with_file">TeXslate — %1$s</string>
     <!-- search & replace bar | EN: Search &amp; replace -->
     <string name="search_replace_title">查找与替换</string>
     <!-- AI assistant sheet / settings | EN: AI assistant -->
@@ -361,8 +359,8 @@
     <string name="snackbar_compile_cancelled">编译已取消</string>
     <!-- transient message (snackbar) | EN: New font detected – restart the app so it can be used by name. -->
     <string name="snackbar_fonts_changed_restart">检测到新字体 —— 请重启应用，之后即可按名称使用。</string>
-    <!-- transient message (snackbar) | EN: “%1$s” includes other files (\\input …). To compile multi-part projects, choose the containing folder via the “Open project folder” menu. -->
-    <string name="snackbar_multifile_hint">“%1$s”引用了其他文件（\\input …）。要编译多文件项目，请通过“打开项目文件夹”菜单选择所在文件夹。</string>
+    <!-- transient message (snackbar) | EN: “%1$s” includes other files (\\input, \\includegraphics …). To compile multi-part projects, choose the containing folder via the “Open project folder” menu. -->
+    <string name="snackbar_multifile_hint">“%1$s”引用了其他文件（\\input、\\includegraphics …）。要编译多文件项目，请通过“打开项目文件夹”菜单选择所在文件夹。</string>
     <!-- fallback name when a file or project has no name | EN: Document -->
     <string name="fallback_document">文档</string>
     <!-- fallback name when a file or project has no name | EN: Project -->
@@ -413,4 +411,46 @@
     <string name="loading_bundle">正在下载 TeX 宏包 …\n仅首次需要，可能耗时约一分钟。</string>
     <!-- preview pane before the first compile | EN: Not compiled yet.\nTap “Compile”. -->
     <string name="preview_not_compiled">尚未编译。\n请点击“编译”。</string>
+
+    <!-- 首版草稿之后新增（2026-08 起）/ added after the first draft (since 2026-08) -->
+    <!-- AI assistant sheet, placeholder when text is selected | EN: Leave empty to have the selected code explained -->
+    <string name="ai_question_placeholder_context">留空则解释所选代码</string>
+    <!-- AI assistant sheet / settings | EN: Workspace ID (optional) -->
+    <string name="ai_workspace_id_label">Workspace ID（可选）</string>
+    <!-- AI assistant sheet / settings | EN: Only needed for identity-linked Console keys (error “anthropic-workspace-id is required”). Console → Settings → Workspaces. -->
+    <string name="ai_workspace_id_hint">仅在使用与身份绑定的 Console 密钥时需要（错误信息“anthropic-workspace-id is required”）。Console → Settings → Workspaces。</string>
+    <!-- compile error | EN: Not found: %1$s. This document is not open from a project folder, so TeXslate cannot see the pictures or files next to it. Open the containing folder as a project (☰ menu → folder icon) and open the .tex file from there. -->
+    <string name="error_missing_sibling_files">未找到：%1$s。此文档不是从项目文件夹中打开的，因此 TeXslate 无法访问它旁边的图片或文件。请将所在文件夹作为项目打开（☰ 菜单 → 文件夹图标），再从那里打开 .tex 文件。</string>
+    <!-- compile error | EN: The document has no content yet: there is nothing between \\begin{document} and \\end{document}, so no page is produced. Write something in between and compile again. -->
+    <string name="error_empty_document">文档还没有内容：\\begin{document} 与 \\end{document} 之间为空，因此不会生成任何页面。请在其间写入内容后重新编译。</string>
+    <!-- compile note about an automatic adaptation | EN: Adapted for XeTeX: “fontenc” (T1) was skipped for this run, otherwise characters such as %1$s would be missing from the PDF. Packages for classic fonts (e.g. times) may then fall back to Latin Modern. -->
+    <string name="compat_fontenc_removed">已为 XeTeX 调整：本次编译跳过了“fontenc”（T1），否则 PDF 中会缺少 %1$s 等字符。用于传统字体的宏包（如 times）可能因此回退到 Latin Modern。</string>
+    <!-- settings, section heading | EN: Editor -->
+    <string name="settings_section_editor">编辑器</string>
+    <!-- settings | EN: Font size: %1$s sp -->
+    <string name="settings_font_size">字号：%1$s sp</string>
+    <!-- settings, button that resets the font size | EN: Default -->
+    <string name="settings_font_size_reset">默认</string>
+    <!-- settings | EN: Pinch-to-zoom in the editor changes it too, and the new size is kept. -->
+    <string name="settings_font_size_hint">在编辑器中双指缩放也会改变字号，新的字号会被保留。</string>
+    <!-- settings, switch | EN: Show LaTeX shortcut bar -->
+    <string name="settings_shortcut_bar">显示 LaTeX 快捷栏</string>
+    <!-- settings, switch | EN: Focus mode: hide the top bar -->
+    <string name="settings_focus_mode">专注模式：隐藏顶部栏</string>
+    <!-- settings | EN: Compile and exit stay available as small buttons. On a hardware keyboard, Ctrl+M toggles focus mode. -->
+    <string name="settings_focus_mode_hint">“编译”和“退出”仍以小按钮形式提供。使用实体键盘时，按 Ctrl+M 可切换专注模式。</string>
+    <!-- settings, link to the AI settings | EN: AI assistant settings … -->
+    <string name="settings_open_ai">AI 助手设置 …</string>
+    <!-- overflow menu | EN: Shortcut bar -->
+    <string name="menu_shortcut_bar">快捷栏</string>
+    <!-- overflow menu | EN: Focus mode -->
+    <string name="menu_focus_mode">专注模式</string>
+    <!-- small button in focus mode | EN: Exit focus mode -->
+    <string name="focus_exit">退出专注模式</string>
+    <!-- snackbar after tapping the PDF | EN: No source mapping for this PDF yet — compile again -->
+    <string name="snackbar_synctex_unavailable">此 PDF 尚无源码对应信息 —— 请重新编译</string>
+    <!-- snackbar after tapping the PDF | EN: This spot comes from %1$s — open that file to jump there -->
+    <string name="snackbar_synctex_other_file">此处内容来自 %1$s —— 打开该文件即可跳转</string>
+    <!-- button that closes the error panel | EN: Dismiss messages -->
+    <string name="dismiss_errors">关闭消息</string>
 </resources>
