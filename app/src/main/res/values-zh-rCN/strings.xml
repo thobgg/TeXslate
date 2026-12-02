@@ -318,7 +318,7 @@
     <!-- compile note about an automatic adaptation | EN: Adapted for XeTeX: driver option (pdftex/dvips) was switched to “xetex” for this run. -->
     <string name="compat_driver_rewritten">已为 XeTeX 调整：本次编译将驱动选项（pdftex/dvips）改为“xetex”。</string>
     <!-- compile note, shown as snackbar and in the log | EN: File names matched case-insensitively: %1$s. Desktop systems ignore case, Android does not. -->
-    <string name="note_file_case_fixed">已按大小写匹配文件名：%1$s。桌面系统不区分大小写，Android 区分。</string>
+    <string name="note_file_case_fixed">已按不区分大小写的方式匹配文件名：%1$s。桌面系统忽略大小写，Android 不会。</string>
     <!-- compile note, shown as snackbar and in the log | EN: The index could not be built for this document (for example because of a custom index style file) and stays empty. Everything else is typeset completely. -->
     <string name="note_index_not_built">本文档的索引无法生成（例如使用了自定义索引样式文件），索引将为空。其余内容均已完整排版。</string>
     <!-- compile note about substituted fonts | EN: Substituted unavailable fonts: %1$s. Your file stays unchanged. -->
