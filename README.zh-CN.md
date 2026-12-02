@@ -38,7 +38,7 @@ _可选的 AI 助手（BYOK）：选中一段你看不懂的 LaTeX 表达式，�
 - **设备端编译器**（Tectonic/XeTeX）——无需终端、无需云端。可选择输入时**自动编译**。辅助文件在多次运行之间保留（为含目录或交叉引用的文档省去一整轮编译时间），项目文件仅在发生变化时才会被复制。
 - **PDF 预览**：平板上并排显示（分屏视图，分隔条可拖动），窄屏上则以标签页形式呈现。
 - **点击 PDF，跳转到源码**（SyncTeX）：点击预览中的某个位置，光标会跳到此处排版所对应的源代码行，在一个自动换行的段落内也是如此，此时同一排版行的左右两半来自不同的源代码行。
-- **按名称使用字体**：`\setmainfont{…}` 可离线工作——一组精选字体（如 Latin Modern Roman、TeX Gyre Termes/Pagella/Heros、**DejaVu Sans**）已内置并可按名称解析，Android 系统字体以及你放入应用字体文件夹的任何 `.otf`/`.ttf` 字体文件也可解析。缺失的字体会被替换而非中止编译——参见[来自桌面的文档](#documents-from-your-desktop)。
+- **按名称使用字体**：`\setmainfont{…}` 可离线工作——一组精选字体（如 Latin Modern Roman、TeX Gyre Termes/Pagella/Heros、**DejaVu Sans**）已内置并可按名称解析，Android 系统字体以及你放入应用字体文件夹的任何 `.otf`/`.ttf` 字体文件也可解析。缺失的字体会被替换而非中止编译——参见[来自桌面的文档](#来自桌面的文档)。
 - **优化错误显示**：常见的 TeX 消息会被改写成简短易读的句子；点击即可跳转到出错行，面板阅读完毕后可关闭。
 - **中文及其他 CJK 语言**：`ctex` 和 `xeCJK` 均可使用。硬编码Windows 字体（`宋体`、`黑体`、`楷体`、`微软雅黑`）的模板会使用 TeX 发行版中的免费 **Fandol** 字体排版，因此设备上无需安装任何 CJK 系统字体。已用 [CUMCMThesis](https://github.com/latexstudio/CUMCMThesis)（全国大学生数学建模竞赛 LaTeX 论文模板）验证。
 - **索引**：`\printindex` 可用——TeXslate 会自行构建索引（子条目、排序键、页码范围），因为引擎不附带 `makeindex`。
