@@ -48,7 +48,7 @@
     <!-- Project drawer -->
     <string name="project_none">No project</string>
     <string name="open_folder">Open folder</string>
-    <string name="project_drawer_hint">Tap the folder icon to open a project folder. All .tex files inside will appear here.</string>
+    <string name="project_drawer_hint">Tap the folder icon to open a project folder. All .tex files inside will appear here. Android does not allow &#8220;Download&#8221; itself as a project folder — keep your files under &#8220;Documents&#8221;, or pick a subfolder of Download.</string>
 
     <!-- PDF preview -->
     <string name="pdf_none_loaded">No PDF loaded</string>
@@ -116,6 +116,9 @@
     <string name="ai_empty_answer">(empty answer)</string>
     <string name="ai_question_label">Question for the AI</string>
     <string name="ai_question_placeholder">e.g. “Create a 3×3 table with a header row”</string>
+    <string name="ai_question_placeholder_context">Leave empty to have the selected code explained</string>
+    <string name="ai_workspace_id_label">Workspace ID (optional)</string>
+    <string name="ai_workspace_id_hint">Only needed for identity-linked Console keys (error “anthropic-workspace-id is required”). Console → Settings → Workspaces.</string>
     <string name="ai_context">Context</string>
     <string name="ai_preview_and_send">Preview &amp; send</string>
     <string name="ai_followup_label">Follow-up …</string>
@@ -141,7 +144,6 @@
 
     <!-- App header -->
     <string name="header_project">Project</string>
-    <string name="header_title_with_file">TeXslate — %1$s</string>
     <string name="search_replace_title">Search &amp; replace</string>
     <string name="ai_assistant">AI assistant</string>
 
@@ -164,18 +166,32 @@
     <string name="error_engine_internal">Internal error in the TeX engine – the compile was aborted, the app keeps running. See the log for details.</string>
     <string name="eps_placeholder_label">EPS figure (cannot be rendered on Android)</string>
     <string name="note_eps_placeholder">The TeX engine cannot embed EPS here – %1$s was replaced with a placeholder, everything else is typeset normally. Embed as PDF (on your desktop: epstopdf) and the figure appears.</string>
+    <string name="error_missing_sibling_files">Not found: %1$s. This document is not open from a project folder, so TeXslate cannot see the pictures or files next to it. Open the containing folder as a project (☰ menu → folder icon) and open the .tex file from there.</string>
     <string name="error_eps_unsupported">The TeX engine on Android cannot embed EPS figures (that would require Ghostscript): %1$s. Please embed them as PDF or PNG – then the document compiles.</string>
+    <string name="error_empty_document">The document has no content yet: there is nothing between \\begin{document} and \\end{document}, so no page is produced. Write something in between and compile again.</string>
     <string name="error_font_not_found">Font “%1$s” not found.</string>
     <string name="error_font_bundled">Bundled: %1$s (plus the system fonts).</string>
     <string name="error_font_own_folder">Put your own .otf/.ttf into the folder %1$s – what counts is the family name inside the font file, not the file name.</string>
     <string name="error_font_user_files">Currently in that folder: %1$s.</string>
     <string name="compat_inputenc_removed">Adapted for XeTeX: “inputenc” is not needed and was skipped for this run.</string>
     <string name="compat_driver_rewritten">Adapted for XeTeX: driver option (pdftex/dvips) was switched to “xetex” for this run.</string>
+    <string name="compat_fontenc_removed">Adapted for XeTeX: “fontenc” (T1) was skipped for this run, otherwise characters such as %1$s would be missing from the PDF. Packages for classic fonts (e.g. times) may then fall back to Latin Modern.</string>
     <string name="note_file_case_fixed">File names matched case-insensitively: %1$s. Desktop systems ignore case, Android does not.</string>
     <string name="note_index_not_built">The index could not be built for this document (for example because of a custom index style file) and stays empty. Everything else is typeset completely.</string>
     <string name="font_fallback_batch">Substituted unavailable fonts: %1$s. Your file stays unchanged.</string>
     <string name="font_fallback_note">Font “%1$s” is missing – typeset with “%2$s” instead.</string>
     <string name="error_font_restart">Fonts added just now are only found after restarting the app.</string>
+    <string name="settings_section_editor">Editor</string>
+    <string name="settings_font_size">Font size: %1$s sp</string>
+    <string name="settings_font_size_reset">Default</string>
+    <string name="settings_font_size_hint">Pinch-to-zoom in the editor changes it too, and the new size is kept.</string>
+    <string name="settings_shortcut_bar">Show LaTeX shortcut bar</string>
+    <string name="settings_focus_mode">Focus mode: hide the top bar</string>
+    <string name="settings_focus_mode_hint">Compile and exit stay available as small buttons. On a hardware keyboard, Ctrl+M toggles focus mode.</string>
+    <string name="settings_open_ai">AI assistant settings …</string>
+    <string name="menu_shortcut_bar">Shortcut bar</string>
+    <string name="menu_focus_mode">Focus mode</string>
+    <string name="focus_exit">Exit focus mode</string>
     <string name="menu_settings">Settings</string>
     <string name="menu_about">About TeXslate</string>
 
@@ -193,8 +209,11 @@
     <string name="snackbar_compile_first">Compile first – there is no PDF yet.</string>
     <string name="snackbar_nothing_to_share">Nothing selected to share.</string>
     <string name="snackbar_compile_cancelled">Compile cancelled</string>
+    <!-- Tap in the PDF preview: jump to the matching source line (SyncTeX). -->
+    <string name="snackbar_synctex_unavailable">No source mapping for this PDF yet — compile again</string>
+    <string name="snackbar_synctex_other_file">This spot comes from %1$s — open that file to jump there</string>
     <string name="snackbar_fonts_changed_restart">New font detected – restart the app so it can be used by name.</string>
-    <string name="snackbar_multifile_hint">“%1$s” includes other files (\\input …). To compile multi-part projects, choose the containing folder via the “Open project folder” menu.</string>
+    <string name="snackbar_multifile_hint">“%1$s” includes other files (\\input, \\includegraphics …). To compile multi-part projects, choose the containing folder via the “Open project folder” menu.</string>
     <string name="fallback_document">Document</string>
     <string name="fallback_project">Project</string>
 
@@ -219,6 +238,7 @@
     <string name="errors_count">Errors (%1$d)</string>
     <string name="prev_error">Previous error</string>
     <string name="next_error">Next error</string>
+    <string name="dismiss_errors">Dismiss messages</string>
     <string name="error_line_prefix">"Line %1$d: "</string>
     <string name="explain">Explain</string>
     <string name="loading_bundle">Downloading TeX packages …\nThis happens only the first time and may take a minute.</string>

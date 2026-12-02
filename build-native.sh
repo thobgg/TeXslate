@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Thomas Bugge
 #
-# Baut die native Rust/Tectonic-Bibliothek (libtexdroid_native.so) für Android
+# Baut die native Rust/Tectonic-Bibliothek (libtexslate_native.so) für Android
 # und legt sie samt libc++_shared.so unter app/src/main/jniLibs/<abi>/ ab.
 #
 # Voraussetzungen (einmalig einrichten — siehe README, Abschnitt "Native Build"):
@@ -30,9 +32,20 @@ ABIS=("$@")
 # ── Toolchain-Env ────────────────────────────────────────────────────────────
 [ -f "$HOME/.cargo/env" ] && source "$HOME/.cargo/env"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
+# NDK-Version aus app/build.gradle.kts lesen statt "die neueste nehmen": sind
+# mehrere NDKs installiert, linkt der Rust-Teil sonst gegen ein anderes NDK als
+# der Buildserver (Rezept-Feld `ndk:`) — und der Reproducible-Build-Vergleich
+# scheitert an einer .so, die sich nur in der Toolchain unterscheidet.
+NDK_PINNED="$(sed -n 's/^[[:space:]]*ndkVersion[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' \
+              "$PROJECT_DIR/app/build.gradle.kts" | head -1)"
 if [ -z "${ANDROID_NDK_HOME:-}" ]; then
-  ANDROID_NDK_HOME="$(ls -d "$ANDROID_HOME/ndk/"*/ 2>/dev/null | sort -V | tail -1)"
-  export ANDROID_NDK_HOME="${ANDROID_NDK_HOME%/}"
+  if [ -n "$NDK_PINNED" ] && [ -d "$ANDROID_HOME/ndk/$NDK_PINNED" ]; then
+    export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_PINNED"
+  else
+    echo "FEHLER: NDK $NDK_PINNED (aus app/build.gradle.kts) nicht unter $ANDROID_HOME/ndk/" >&2
+    echo "        Per SDK-Manager nachinstallieren oder ANDROID_NDK_HOME selbst setzen." >&2
+    exit 1
+  fi
 fi
 # Default: XDG-Datenverzeichnis (~/.local/share/texslate/vcpkg). Der alte Ort
 # ~/vcpkg wird weiter akzeptiert, damit bestehende Arbeitsplätze nichts merken.
@@ -76,7 +89,7 @@ echo "ABIs:       ${ABIS[*]}"
 # Wir machen das zweite Schliessen zum No-Op.
 patch_bridge_double_close() {
   local f
-  f="$(ls -d "$HOME"/.cargo/registry/src/*/tectonic_bridge_core-*/src/lib.rs 2>/dev/null | head -1)"
+  f="$(ls -d "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/tectonic_bridge_core-*/src/lib.rs 2>/dev/null | head -1 || true)"
   if [ -z "$f" ]; then
     echo "  double-close-Fix: Quelle noch nicht im cargo-Cache (kommt beim ersten Build)."
     return 0
@@ -102,7 +115,7 @@ patch_bridge_double_close() {
 
 patch_xetex_print_glyph_name() {
   local f
-  f="$(ls -d "$HOME"/.cargo/registry/src/*/tectonic_engine_xetex-*/xetex/xetex-ext.c 2>/dev/null | head -1)"
+  f="$(ls -d "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/tectonic_engine_xetex-*/xetex/xetex-ext.c 2>/dev/null | head -1 || true)"
   if [ -z "$f" ]; then
     echo "  print_glyph_name-Fix: Quelle noch nicht im cargo-Cache (kommt beim ersten Build; einfach erneut aufrufen)."
     return 0
@@ -122,8 +135,32 @@ patch_xetex_print_glyph_name() {
     echo "  WARN: print_glyph_name-Fix nicht angewandt (Quelltext der Crate abweichend?)."
   fi
 }
+# Crate-Quellen zuerst holen: auf einer frischen Maschine (F-Droid-Buildserver)
+# ist die Registry leer, und die Patches unten liefen frueher stumm ins Leere
+# ("kommt beim ersten Build") -> .so ohne die Android-Crash-Fixes. Deshalb
+# vor dem Patchen ein cargo fetch fuer alle angeforderten ABIs.
+echo "── cargo fetch (Crate-Quellen fuer die Patches) ─────────────────────────"
+for ABI in "${ABIS[@]}"; do
+  case "$ABI" in
+    x86_64)      T=x86_64-linux-android ;;
+    arm64-v8a)   T=aarch64-linux-android ;;
+    armeabi-v7a) T=armv7-linux-androideabi ;;
+    x86)         T=i686-linux-android ;;
+    *) echo "FEHLER: unbekanntes ABI $ABI" >&2; exit 1 ;;
+  esac
+  ( cd "$PROJECT_DIR/rust" && cargo fetch --target "$T" )
+done
+
 patch_xetex_print_glyph_name
 patch_bridge_double_close
+# Beide Fixes sind Pflicht — ein Build ohne sie stuerzt auf Android bei
+# unicode-math bzw. beim doppelten Schliessen einer Ausgabe ab.
+for f in "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/tectonic_engine_xetex-*/xetex/xetex-ext.c; do
+  [ -f "$f" ] && grep -q 'SCUDO print_glyph_name fix' "$f" || { echo "FEHLER: print_glyph_name-Fix fehlt in $f" >&2; exit 1; }
+done
+for f in "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/tectonic_bridge_core-*/src/lib.rs; do
+  [ -f "$f" ] && grep -q 'double-close fix' "$f" || { echo "FEHLER: double-close-Fix fehlt in $f" >&2; exit 1; }
+done
 
 # ── ABI → vcpkg-Triplet + NDK-Lib-Verzeichnis (für libc++_shared.so) ─────────
 abi_to_triplet() { case "$1" in
@@ -149,11 +186,11 @@ for ABI in "${ABIS[@]}"; do
   # cargo-ndk kopiert alle .so aus dem Build-Graph nach jniLibs (z.B. ein
   # verwaistes libslug-*.so aus den deps/) — ins APK gehört aber nur unsere
   # eigene Lib. Alle Fremd-.so entfernen, bevor libc++_shared.so ergänzt wird.
-  find "$JNILIBS/$ABI" -maxdepth 1 -name '*.so' ! -name 'libtexdroid_native.so' -delete
+  find "$JNILIBS/$ABI" -maxdepth 1 -name '*.so' ! -name 'libtexslate_native.so' -delete
 
   # libc++_shared.so mitliefern (HarfBuzz/ICU sind C++, brauchen sie zur Laufzeit)
   cp "$NDK_SYSROOT_LIB/$(abi_to_ndklib "$ABI")/libc++_shared.so" "$JNILIBS/$ABI/"
-  echo "   ✓ libtexdroid_native.so + libc++_shared.so in jniLibs/$ABI/"
+  echo "   ✓ libtexslate_native.so + libc++_shared.so in jniLibs/$ABI/"
 done
 
 echo "Fertig. Danach: ./gradlew :app:installDebug"

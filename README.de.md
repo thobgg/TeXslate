@@ -6,6 +6,8 @@
 
 <p align="center">🇬🇧 <a href="./README.md">English</a> · 🇩🇪 <strong>Deutsch</strong> · 🇨🇳 <a href="./README.zh-CN.md">简体中文</a></p>
 
+<p align="center"><a href="https://f-droid.org/packages/de.bgg_home.texslate/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on-de.png" alt="Jetzt bei F-Droid" height="80"></a></p>
+
 Schreibe LaTeX direkt auf dem Tablet und sieh das PDF live daneben entstehen —
 ohne Terminal, ohne Cloud, ohne Begleit-PC. TeXslate vereint Editor, einen
 **Compiler auf dem Gerät** und eine PDF-Vorschau in einer nativen Android-
@@ -46,6 +48,10 @@ _Optionaler KI-Assistent (BYOK): markiere ein Stück LaTeX, das du nicht versteh
   Durchlauf), Projektdateien werden nur kopiert, wenn sie sich geändert haben.
 - **PDF-Vorschau** daneben (Tablet-Split-View mit verschiebbarem Trenner) oder als
   Tab auf schmalen Displays.
+- **Tipp ins PDF, Cursor im Quelltext** (SyncTeX): Auf eine Stelle in der Vorschau
+  tippen, und der Cursor springt in die Zeile, aus der sie gesetzt wurde — auch
+  innerhalb eines umbrochenen Absatzes, wo die linke und die rechte Hälfte
+  derselben gesetzten Zeile aus verschiedenen Quellzeilen stammen.
 - **Schriften über den Namen**: `\setmainfont{…}` funktioniert offline — ein
   kuratierter Satz (Latin Modern Roman, TeX Gyre Termes/Pagella/Heros, **DejaVu
   Sans**) ist gebündelt und über den Namen auflösbar, ebenso deine
@@ -54,7 +60,16 @@ _Optionaler KI-Assistent (BYOK): markiere ein Stück LaTeX, das du nicht versteh
   siehe [Dokumente vom PC](#dokumente-vom-pc).
 - **Eingedeutschte Fehler**: die häufigsten TeX-Meldungen werden als kurze,
   verständliche Sätze in der UI-Sprache umformuliert; ein Tipp springt zur
-  Fehlerzeile.
+  Fehlerzeile, und der Kasten lässt sich wegklicken, wenn man ihn gelesen hat.
+- **Chinesisch und andere CJK-Sprachen**: `ctex` und `xeCJK` funktionieren. Vorlagen,
+  die Windows-Schriften fest verdrahten (`SimSun`, `黑体`, `KaiTi`, `Microsoft YaHei`),
+  werden mit den freien **Fandol**-Schriften aus dem TeX-Bundle gesetzt — es muss also
+  keine CJK-Systemschrift auf dem Gerät liegen. Geprüft mit
+  [CUMCMThesis](https://github.com/latexstudio/CUMCMThesis), der Vorlage des nationalen
+  chinesischen Mathematik-Modellierungswettbewerbs.
+- **Stichwortverzeichnis**: `\printindex` funktioniert — TeXslate erzeugt das
+  Verzeichnis selbst (Unterpunkte, Sortierschlüssel, Seitenbereiche), weil die Engine
+  kein `makeindex` mitbringt.
 - **Mehrdatei-Projekte**: Projektordner-Sidebar (Dateibaum), Dateiwechsel per Tipp,
   `\input`/`\include` und Bibliografie (`bibtex`; `biblatex` mit `backend=bibtex`,
   oder `backend=biber` in der thesis-Edition — siehe [Editionen](#editionen)).
@@ -80,11 +95,11 @@ _Optionaler KI-Assistent (BYOK): markiere ein Stück LaTeX, das du nicht versteh
 
 ## Dokumente vom PC
 
-Die meisten `.tex`-Dateien sind für **pdfLaTeX auf einem Rechner** geschrieben —
-TeXslate rechnet mit XeTeX. Statt dich dein Dokument anpassen zu lassen, passt sich
-die App an. Geändert wird dabei **nie deine Datei**, sondern nur die Arbeitskopie
-für den einen Compile-Lauf; jeder Eingriff wird gemeldet, und die Zeilennummern im
-Fehlerpanel bleiben gültig.
+Die meisten `.tex`-Dateien sind für **pdfLaTeX auf einem Rechner** geschrieben,
+TeXslate rechnet mit XeTeX. Die App gleicht diese Unterschiede selbst aus. Sie
+ändert dabei **nie deine Datei**, sondern arbeitet auf einer Kopie für den einen
+Compile-Lauf; jeder Eingriff wird gemeldet, und die Zeilennummern im Fehlerpanel
+bleiben gültig.
 
 | Was am PC anders ist | Was TeXslate tut |
 |---|---|
@@ -93,6 +108,8 @@ Fehlerpanel bleiben gültig.
 | Datei ist Latin-1-kodiert | wird richtig gelesen (vorher gingen Umlaute beim Speichern verloren) |
 | `\usepackage[pdftex]{hyperref}` | stellt die Treiberoption auf `xetex` um |
 | `Bild.PDF` im Dokument, `bild.pdf` auf der Platte | gleicht die Schreibweise an (Windows/macOS sind da unempfindlich, Android nicht) |
+| `SimSun`, `黑体`, `KaiTi` … in einer chinesischen Vorlage | setzt mit den freien Fandol-Schriften aus dem TeX-Bundle — ohne CJK-Systemschrift |
+| Schrift steckt in der **Dokumentklasse** statt im Text | wird dort ebenfalls ersetzt (viele Universitäts- und Journal-Klassen verdrahten Times New Roman fest) |
 | `.eps`-Abbildungen | setzt einen beschrifteten Platzhalter — das Dokument kompiliert, nur die Bildstelle bleibt leer (EPS bräuchte Ghostscript). Liegt eine `.pdf` daneben, wird die genommen |
 
 Geprüft an **18 echten Dokumenten** von CTAN, GitHub und arXiv — Artikel, Paper mit
@@ -106,16 +123,16 @@ Abstürze. Die Sammlung läuft als Regressionstest mit, siehe
 
 Es gibt keine Open-Source-Android-App, die Editor, PDF-Vorschau und einen
 **XeTeX-fähigen Compiler auf dem Gerät, offline** in einer Oberfläche vereint.
-LaTeX-Editoren für Android existieren durchaus — was fehlt, ist die Kombination aus
+LaTeX-Editoren für Android gibt es durchaus; was fehlt, ist die Kombination aus
 *Open Source + kompiliert wirklich auf dem Gerät, ohne Cloud oder PC*:
 
-- **Termux + TeX Live / Tectonic**: voll funktionsfähig, aber reine Terminal-
-  Nutzung — keine integrierte UX, hohe Einstiegshürde.
-- **VerbTeX** (der bekannteste direkte Vergleich): proprietär und **kompiliert nie
-  auf dem Gerät** — die kostenlose Version schickt dein Projekt in die Verbosus-
-  **Cloud** (Konto + Internet nötig), und „VerbTeX Local" braucht einen Server, den
-  du auf einem **PC im selben Netz** betreibst. Kein echtes Offline-/On-Device-
-  Compile, nicht Open Source. Genau hier setzt TeXslate an.
+- **Termux + TeX Live / Tectonic**: voll funktionsfähig, aber reine
+  Terminal-Nutzung mit entsprechender Einstiegshürde.
+- **VerbTeX** (der bekannteste direkte Vergleich): proprietär, und der Compile
+  läuft immer woanders. Die kostenlose Version schickt dein Projekt in die
+  Verbosus-**Cloud** (Konto + Internet nötig), und „VerbTeX Local" braucht einen
+  Server, den du auf einem **PC im selben Netz** betreibst. Genau hier setzt
+  TeXslate an.
 - Reine Formel-Renderer (z. B. jlatexmath): keine vollständige Engine.
 
 ## Technik
@@ -134,7 +151,7 @@ APK (ABI-Splits). `armeabi-v7a` (ältere 32-bit-Geräte) ist noch offen.
 
 ## Status
 
-🧪 **Alpha** — nutzbar auf echten Geräten (Galaxy Tab S8 Ultra, S9, S5e; Android 11
+🧪 **Beta** — nutzbar auf echten Geräten (Galaxy Tab S8 Ultra, S9, S5e; Android 11
 & 16). Roadmap und Meilensteine: siehe [`PROJECT.md`](./PROJECT.md).
 
 - [x] **M0** — Machbarkeitsnachweis (Rust↔Kotlin-Brücke, erstes PDF lokal erzeugt)
@@ -146,7 +163,12 @@ APK (ABI-Splits). `armeabi-v7a` (ältere 32-bit-Geräte) ist noch offen.
 - [x] **M4** — Projektverwaltung (Mehrdatei, Bibliografie)
 - [x] **ME** — Editor-Komfort (Suchen & Ersetzen, Gehe zu Zeile, Kommentar) + TeX-Branding
 - [x] **MR** — Alpha-Releases: signierte APKs, auf drei Geräten geprüft; englische + deutsche UI
-- [ ] **M5** — F-Droid-Release
+- [x] **MB — biber** — `biblatex` mit `backend=biber` läuft auf dem Gerät (thesis-Edition,
+      cross-kompilierte Perl-Runtime + biber 2.17)
+- [x] **MK — Fremde Dokumente** — Ersatzschriften, `inputenc`/Treiberoptionen, Latin-1,
+      Dateinamen-Schreibweise, EPS-Platzhalter, Stichwortverzeichnis, CJK/Chinesisch;
+      geprüft an 18 echten Dokumenten von CTAN, GitHub und arXiv auf drei Geräten
+- [x] **M5** — F-Droid-Release ([f-droid.org](https://f-droid.org/packages/de.bgg_home.texslate/), Reproducible Build)
 - [ ] **M6** — Play-Store-Release (optional)
 
 > Der KI-Assistent ist **standardmäßig aus** und völlig optional. Nur wenn du ihn
@@ -176,7 +198,7 @@ Die aktive Edition ist im Code als `BuildConfig.HAS_BIBER` verfügbar.
 
 _biber auf dem Tablet (thesis-Edition): die mitgelieferte Vorlage `Bibliografie (biber)` — `biblatex` mit `backend=biber`, `\textcite`/`\parencite` und ein sortiertes, nummeriertes Literaturverzeichnis, auf dem Gerät aufgelöst vom cross-kompilierten biber (Perl + biber 2.17)._
 
-## 🧪 Alpha-Tester:innen gesucht!
+## 🧪 Beta-Tester:innen gesucht!
 
 TeXslate läuft auf den Geräten des Entwicklers — jetzt braucht es **deine**. Wenn du
 LaTeX schreibst und ein Android-Tablet oder -Phone hast, helfen fünf Minuten deiner
@@ -193,14 +215,18 @@ neuer als der Tablet-Split-View), Android 8–10 und echte Dokumente (Abschluss-
 arbeiten, Beamer-Folien, `biblatex`-Literatur). Feedback auf Deutsch ist genauso
 willkommen wie auf Englisch.
 
-## Installation (Alpha)
+## Installation (Beta)
 
-Vorgebaute, signierte APKs liegen auf der
+- **[F-Droid](https://f-droid.org/packages/de.bgg_home.texslate/)** — die core-Edition
+  (alles außer biber), von F-Droid aus dem Quellcode gebaut und mit demselben Schlüssel
+  signiert wie die Releases hier; ein Wechsel zwischen beiden geht ohne Neuinstallation.
+
+Die Vollversion (mit biber) und alle Builds liegen auf der
 [**Releases**](https://github.com/thobgg/TeXslate/releases)-Seite:
 
 - **Tablet/Phone:** `…-arm64-v8a.apk` · **Emulator:** `…-x86_64.apk`
 - **Auto-Updates:** dieses Repo als Quelle in [Obtainium](https://github.com/ImranR98/Obtainium)
-  eintragen — der empfohlene Weg während der Alpha.
+  eintragen — der empfohlene Weg während der Beta.
 - Voraussetzungen: **Android 8.0+**, „Installation aus unbekannten Quellen" erlauben.
 
 > Der **erste Compile** lädt das TeX-Paket-Bundle einmalig übers Netz (~1–2 Min);
@@ -208,7 +234,7 @@ Vorgebaute, signierte APKs liegen auf der
 
 ## Nativer Build (Tectonic)
 
-Die native Bibliothek (`rust/` → `libtexdroid_native.so`) bettet den Tectonic-
+Die native Bibliothek (`rust/` → `libtexslate_native.so`) bettet den Tectonic-
 Compiler ein. Tectonic braucht einen für Android cross-kompilierten C-Stack (ICU,
 HarfBuzz, FreeType, graphite2, libpng, fontconfig) — wir nutzen **vcpkg** als
 `TECTONIC_DEP_BACKEND`.
@@ -243,7 +269,7 @@ ANDROID_NDK_HOME=~/Android/Sdk/ndk/<version> "$VCPKG_ROOT"/vcpkg install --tripl
 ./gradlew :app:installDebug          # installiert die zum Gerät passende Variante
 ```
 
-Das Skript legt `libtexdroid_native.so` **und** `libc++_shared.so` in
+Das Skript legt `libtexslate_native.so` **und** `libc++_shared.so` in
 `app/src/main/jniLibs/<abi>/` ab (HarfBuzz/ICU sind C++ und brauchen die NDK-
 Laufzeit).
 
@@ -257,7 +283,11 @@ Laufzeit).
 
 ## Lizenz
 
-[GNU General Public License v3.0](./LICENSE) (GPLv3). Kompatibel mit Tectonic (MIT).
+TeXslate ist freie Software: Du kannst sie unter den Bedingungen der
+[GNU General Public License](./LICENSE), wie von der Free Software Foundation
+veröffentlicht, weitergeben und/oder verändern, entweder gemäß Version 3 der
+Lizenz oder (nach deiner Wahl) jeder späteren Version (`GPL-3.0-or-later`).
+Kompatibel mit Tectonic (MIT).
 Der Quellcode bleibt frei; eine Play-Store-Verteilung bleibt erlaubt.
 
 ### Fremd-/gebündelte Bestandteile

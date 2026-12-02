@@ -1,4 +1,4 @@
-name: 🧪 Alpha tester feedback
+name: 🧪 Tester feedback
 description: Worked / didn't work on my device — quick report, no bug required (German is fine too / gerne auch auf Deutsch)
 labels: ["alpha-feedback"]
 body:
@@ -12,7 +12,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: TexDroid version
+      label: TeXslate version
       placeholder: e.g. 1.0-alpha6 (arm64-v8a)
     validations:
       required: true

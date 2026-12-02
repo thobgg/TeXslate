@@ -6,6 +6,8 @@
 
 <p align="center">🇬🇧 <strong>English</strong> · 🇩🇪 <a href="./README.de.md">Deutsch</a> · 🇨🇳 <a href="./README.zh-CN.md">简体中文</a></p>
 
+<p align="center"><a href="https://f-droid.org/packages/de.bgg_home.texslate/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80"></a></p>
+
 Write LaTeX right on your tablet and watch the PDF render live beside it — no
 terminal, no cloud, no companion PC. TeXslate combines an editor, an **on-device**
 compiler and a PDF preview in one native Android UI, with localized error output
@@ -45,13 +47,26 @@ _Optional AI assistant (BYOK): select a piece of LaTeX you don't understand and 
   project files are only copied when they have changed.
 - **PDF preview** alongside (tablet split view with a draggable divider) or as a
   tab on narrow displays.
+- **Tap the PDF, land in the source** (SyncTeX): tap a spot in the preview and the
+  cursor jumps to the line it was typeset from — inside a wrapped paragraph too,
+  where the left and the right half of one typeset line come from different source
+  lines.
 - **Fonts by name**: `\setmainfont{…}` works offline — a curated set (Latin
   Modern Roman, TeX Gyre Termes/Pagella/Heros, **DejaVu Sans**) is bundled and
   resolvable by name, as are your Android system fonts and any `.otf`/`.ttf` you
   drop into the app's font folder. Missing fonts are substituted instead of
   aborting the compile — see [Documents from your desktop](#documents-from-your-desktop).
 - **Localized errors**: the most common TeX messages are rewritten as short,
-  readable sentences in the UI language; tapping jumps to the error line.
+  readable sentences in the UI language; tapping jumps to the error line, and the
+  panel can be dismissed once you have read it.
+- **Chinese and other CJK languages**: `ctex` and `xeCJK` work. Templates that
+  hard-wire Windows fonts (`SimSun`, `黑体`, `KaiTi`, `Microsoft YaHei`) are typeset
+  with the free **Fandol** fonts from the TeX bundle, so no CJK system font has to be
+  present on the device. Verified with
+  [CUMCMThesis](https://github.com/latexstudio/CUMCMThesis), the template of the
+  Chinese national mathematical modeling contest.
+- **Index**: `\printindex` works — TeXslate builds the index itself (sub-entries, sort
+  keys, page ranges), because the engine ships no `makeindex`.
 - **Multi-file projects**: project-folder sidebar (file tree), tap to switch files,
   `\input`/`\include` and bibliography (`bibtex`; `biblatex` with `backend=bibtex`,
   or `backend=biber` in the thesis edition — see [Editions](#editions)).
@@ -75,10 +90,10 @@ _Optional AI assistant (BYOK): select a piece of LaTeX you don't understand and 
 
 ## Documents from your desktop
 
-Most `.tex` files out there are written for **pdfLaTeX on a computer** — TeXslate
-runs XeTeX. Rather than making you adapt your document, the app adapts itself. It
-never touches **your file**: only the working copy for that one compile run is
-rewritten, every change is reported, and line numbers in the error panel stay valid.
+Most `.tex` files out there are written for **pdfLaTeX on a computer**, while
+TeXslate runs XeTeX. The app bridges those differences itself. It never touches
+**your file**: only the working copy for that one compile run is rewritten, every
+change is reported, and line numbers in the error panel stay valid.
 
 | What differs on the desktop | What TeXslate does |
 |---|---|
@@ -87,6 +102,8 @@ rewritten, every change is reported, and line numbers in the error panel stay va
 | file is Latin-1 encoded | is read correctly (umlauts used to be lost on save) |
 | `\usepackage[pdftex]{hyperref}` | switches the driver option to `xetex` |
 | `Figure.PDF` in the document, `figure.pdf` on disk | matches the file name case (Windows/macOS ignore case, Android does not) |
+| `SimSun`, `黑体`, `KaiTi` … in a Chinese template | typeset with the free Fandol fonts from the TeX bundle — no CJK system font needed |
+| the font is hard-wired in the **document class**, not the text | substituted there as well (many university and journal classes hard-wire Times New Roman) |
 | `.eps` figures | inserts a labelled placeholder — the document compiles, only the figure area stays empty (EPS would need Ghostscript). If a `.pdf` sits next to it, that one is used |
 
 Verified against **18 real documents** from CTAN, GitHub and arXiv — articles,
@@ -103,14 +120,13 @@ There is no open-source Android app that combines an editor, a PDF preview and a
 Android do exist — what is missing is the combination of *open source + compiles
 truly on the device, without a cloud or a PC*:
 
-- **Termux + TeX Live / Tectonic**: fully capable, but pure terminal use — no
-  integrated UX, a high barrier to entry.
-- **VerbTeX** (the best-known direct comparison): proprietary, and it **never
-  compiles on the device** — the free version sends your project to the Verbosus
+- **Termux + TeX Live / Tectonic**: fully capable, but pure terminal use with a
+  correspondingly high barrier to entry.
+- **VerbTeX** (the best-known direct comparison): proprietary, and the compile
+  always happens elsewhere. The free version sends your project to the Verbosus
   **cloud** (account + internet required), and “VerbTeX Local” needs a server you
-  run on a **PC on the same network**. No real offline/on-device compile, not open
-  source. This is exactly where TeXslate comes in.
-- Formula-only renderers (e.g. jlatexmath): not a full engine.
+  run on a **PC on the same network**. This is exactly where TeXslate comes in.
+- Formula-only renderers (e.g. jlatexmath): they lack a full engine.
 
 ## Tech stack
 
@@ -128,7 +144,7 @@ APK (ABI splits). `armeabi-v7a` (older 32-bit devices) is still open.
 
 ## Status
 
-🧪 **Alpha** — usable on real devices (Galaxy Tab S8 Ultra, S9, S5e; Android 11 &
+🧪 **Beta** — usable on real devices (Galaxy Tab S8 Ultra, S9, S5e; Android 11 &
 16). Roadmap and milestones: see [`PROJECT.md`](./PROJECT.md).
 
 - [x] **M0** — proof of concept (Rust↔Kotlin bridge, first PDF produced locally)
@@ -140,7 +156,12 @@ APK (ABI splits). `armeabi-v7a` (older 32-bit devices) is still open.
 - [x] **M4** — project management (multi-file, bibliography)
 - [x] **ME** — editor comfort (search & replace, go to line, comment) + TeX branding
 - [x] **MR** — alpha releases: signed APKs, verified on three devices; English + German UI
-- [ ] **M5** — F-Droid release
+- [x] **MB — biber** — `biblatex` with `backend=biber` runs on the device (thesis
+      edition, cross-compiled Perl runtime + biber 2.17)
+- [x] **MK — Documents from elsewhere** — font substitution, `inputenc`/driver options,
+      Latin-1, file name case, EPS placeholders, index, CJK/Chinese; verified against 18
+      real documents from CTAN, GitHub and arXiv on three devices
+- [x] **M5** — F-Droid release ([f-droid.org](https://f-droid.org/packages/de.bgg_home.texslate/), reproducible build)
 - [ ] **M6** — Play Store release (optional)
 
 > The AI assistant is **off by default** and entirely optional. Only if you enable
@@ -169,7 +190,7 @@ The current edition is available in code as `BuildConfig.HAS_BIBER`.
 
 _biber on the tablet (thesis edition): the bundled `Bibliography (biber)` template — `biblatex` with `backend=biber`, `\textcite`/`\parencite` and a sorted numeric bibliography, resolved on-device by the cross-compiled biber (Perl + biber 2.17)._
 
-## 🧪 Alpha testers wanted!
+## 🧪 Beta testers wanted!
 
 TeXslate works on the developer's devices — now it needs **yours**. If you write
 LaTeX and own an Android tablet or phone, five minutes of your time help a lot:
@@ -185,14 +206,18 @@ newer than the tablet split view), Android 8–10, and real-world documents (the
 Beamer decks, `biblatex` bibliographies). _Feedback auf Deutsch ist genauso
 willkommen._
 
-## Install (alpha)
+## Install (beta)
 
-Prebuilt, signed APKs are on the
+- **[F-Droid](https://f-droid.org/packages/de.bgg_home.texslate/)** — the core edition
+  (everything except biber), built from source by F-Droid and signed with the same key
+  as the releases here, so you can switch between both without reinstalling.
+
+The full edition (with biber) and all builds are on the
 [**Releases**](https://github.com/thobgg/TeXslate/releases) page:
 
 - **Tablet/phone:** `…-arm64-v8a.apk` · **emulator:** `…-x86_64.apk`
 - **Auto-updates:** add this repo as a source in [Obtainium](https://github.com/ImranR98/Obtainium)
-  — the recommended install path during the alpha.
+  — the recommended install path during the beta.
 - Requirements: **Android 8.0+**, allow “install from unknown sources”.
 
 > The **first compile** downloads the TeX package bundle once over the network
@@ -200,7 +225,7 @@ Prebuilt, signed APKs are on the
 
 ## Native build (Tectonic)
 
-The native library (`rust/` → `libtexdroid_native.so`) embeds the Tectonic
+The native library (`rust/` → `libtexslate_native.so`) embeds the Tectonic
 compiler. Tectonic needs an Android cross-compiled C stack (ICU, HarfBuzz,
 FreeType, graphite2, libpng, fontconfig) — we use **vcpkg** as
 `TECTONIC_DEP_BACKEND`.
@@ -235,7 +260,7 @@ ANDROID_NDK_HOME=~/Android/Sdk/ndk/<version> "$VCPKG_ROOT"/vcpkg install --tripl
 ./gradlew :app:installDebug          # installs the variant matching the device
 ```
 
-The script places `libtexdroid_native.so` **and** `libc++_shared.so` in
+The script places `libtexslate_native.so` **and** `libc++_shared.so` in
 `app/src/main/jniLibs/<abi>/` (HarfBuzz/ICU are C++ and need the NDK runtime).
 
 **ABI splits** produce separate APKs per architecture (each native Tectonic lib is
@@ -248,8 +273,10 @@ The script places `libtexdroid_native.so` **and** `libc++_shared.so` in
 
 ## License
 
-[GNU General Public License v3.0](./LICENSE) (GPLv3). Compatible with Tectonic
-(MIT). The source stays free; Play Store distribution remains permitted.
+TeXslate is free software: you can redistribute it and/or modify it under the
+terms of the [GNU General Public License](./LICENSE) as published by the Free
+Software Foundation, either version 3 of the License, or (at your option) any
+later version (`GPL-3.0-or-later`). Compatible with Tectonic (MIT). The source stays free; Play Store distribution remains permitted.
 
 ### Third-party / bundled assets
 

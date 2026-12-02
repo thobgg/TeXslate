@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Thomas Bugge
+
 import java.io.FileInputStream
 import java.util.Properties
 
@@ -15,19 +18,28 @@ val keystoreProps = Properties().apply {
 }
 
 android {
-    namespace = "de.bgg_home.texdroid"
+    namespace = "de.bgg_home.texslate"
     compileSdk {
         version = release(36) {
             minorApiLevel = 1
         }
     }
 
+    // NDK fest verdrahtet — zwei Gruende. Erstens muss AGP ein NDK finden, sonst
+    // ueberspringt es stripCoreReleaseDebugSymbols ("Unable to strip ..., packaging
+    // them as they are") und packt ungestrippte .so ein; F-Droid strippt (deren
+    // Rezept setzt ndk:), und dann weicht das Referenz-APK ab -> Reproducible Build
+    // scheitert. Zweitens darf nicht die neueste installierte Version gewinnen: der
+    // Rust-Link muss gegen dasselbe NDK laufen wie auf dem Buildserver.
+    // MUSS mit dem `ndk:`-Feld in docs/fdroid/de.bgg_home.texslate.yml uebereinstimmen.
+    ndkVersion = "27.2.12479018"
+
     defaultConfig {
         applicationId = "de.bgg_home.texslate"
         minSdk = 26
         targetSdk = 36
-        versionCode = 17
-        versionName = "1.0-alpha17"
+        versionCode = 31
+        versionName = "1.0-beta1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -71,9 +83,14 @@ android {
             }
         }
         release {
-            optimization {
-                enable = false
-            }
+            // R8: schrumpft und optimiert den Release-Build (F-Droid-Review,
+            // linsui 27.09.2026). Keep-Regeln fuer die JNI-Bruecke in
+            // proguard-rules.pro.
+            isMinifyEnabled = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             // Nur signieren, wenn ein Keystore hinterlegt ist (sonst unsigniert).
             if (keystorePropsFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")
@@ -110,6 +127,38 @@ android {
         compose = true
         buildConfig = true
     }
+}
+
+// ── Nativen Build optional in Gradle ziehen ─────────────────────────────────
+// F-Droid baut die Rust/Tectonic-Lib NICHT im prebuild: deren Quell-Scanner
+// laeuft zwischen prebuild und Gradle (build.py: prebuild -> scan_source ->
+// gradle) und meldet jede .so im Baum als "shared library". `scanignore` ist
+// laut Review nicht erlaubt (MR !42882, linsui 15.09.2026) — also muss die .so
+// erst nach dem Scan entstehen, sprich hier.
+//
+// Der Task greift nur, wenn -PvcpkgRoot gesetzt ist; F-Droid schreibt die Zeile
+// im prebuild nach gradle.properties. Lokal aendert sich nichts: dort laeuft
+// weiterhin ./build-native.sh von Hand, und ohne die Property haengt hier kein
+// Task im Graph.
+val vcpkgRootProp: String? = providers.gradleProperty("vcpkgRoot").orNull
+
+if (vcpkgRootProp != null) {
+    val nativeAbis = providers.gradleProperty("nativeAbis").getOrElse("arm64-v8a")
+
+    val buildNativeLibs = tasks.register<Exec>("buildNativeLibs") {
+        description = "Baut libtexslate_native.so via build-native.sh (nur im F-Droid-Build)"
+        workingDir = rootProject.projectDir
+        commandLine(listOf("./build-native.sh") + nativeAbis.split(","))
+        environment("VCPKG_ROOT", vcpkgRootProp)
+        // jniLibs entsteht erst hier — deshalb kein Input/Output-Tracking, der
+        // Task soll im F-Droid-Lauf genau einmal durchlaufen.
+        outputs.upToDateWhen { false }
+    }
+
+    // Vor dem Einsammeln der jniLibs einhaengen, sonst landet ein leeres
+    // Verzeichnis im APK.
+    tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }
+        .configureEach { dependsOn(buildNativeLibs) }
 }
 
 dependencies {
