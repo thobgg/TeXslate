@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Vom System für die „App-Sprache"-Auswahl (Einstellungen → Apps → TeXslate)
-     genutzt. Englisch ist Default (res/values), Deutsch als res/values-de. -->
+     genutzt. Englisch ist Default (res/values), Deutsch als res/values-de,
+     vereinfachtes Chinesisch als res/values-b+zh+Hans. -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="en" />
     <locale android:name="de" />
+    <locale android:name="zh-Hans" />
 </locale-config>
