@@ -20,7 +20,7 @@ _平板上的分屏视图：左侧为 LaTeX 编辑器，右侧为实时渲染的
 
 _按名称使用字体：`\setmainfont{TeX Gyre Termes}` 等直接可用 —— 内置的 Latin Modern 和 TeX Gyre 字体再加上你的 Android 系统字体，都可按名称解析。_
 
-![TeXslate：LaTeX 表达式插入面板，从底部弹出，包含结构、环境和数学分类](./docs/screenshot-palette.jpg)
+![TeXslate：LaTeX 插入面板，从底部弹出，包含结构、环境和数学分类](./docs/screenshot-palette.jpg)
 
 _触控面板：一键插入常用构建块（环境、数学符号、结构） —— 光标会自动落到正确位置。_
 
