@@ -18,7 +18,7 @@ _平板上的分屏视图：左侧为 LaTeX 编辑器，右侧为实时渲染的
 
 ![TeXslate：\setmainfont 按名称解析内置字体和系统字体](./docs/screenshots/04-fonts-setmainfont.png)
 
-_按名称使用字体：`\setmainfont{TeX Gyre Termes}` 等直接可用 —— 内置的 Latin Modern 和 TeX Gyre 字体再加上你的 Android 系统字体，都可按名称解析。_
+_按名称使用字体：`\setmainfont{TeX Gyre Termes}` 等可直接使用 —— 内置的 Latin Modern 和 TeX Gyre 字体再加上你的 Android 系统字体，都可按名称解析。_
 
 ![TeXslate：LaTeX 插入面板，从底部弹出，包含结构、环境和数学分类](./docs/screenshot-palette.jpg)
 
