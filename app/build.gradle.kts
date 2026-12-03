@@ -38,8 +38,8 @@ android {
         applicationId = "de.bgg_home.texslate"
         minSdk = 26
         targetSdk = 36
-        versionCode = 31
-        versionName = "1.0-beta1"
+        versionCode = 32
+        versionName = "1.0-beta2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

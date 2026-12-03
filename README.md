@@ -13,8 +13,8 @@ terminal, no cloud, no companion PC. TeXslate combines an editor, an **on-device
 compiler and a PDF preview in one native Android UI, with localized error output
 and an **optional** AI assistant (bring your own API key, off by default).
 
-The app ships in **English (default) and German**; it follows your device
-language automatically.
+The app ships in **English (default), German and Simplified Chinese**; it follows
+your device language automatically.
 
 ![TeXslate: LaTeX editor with syntax highlighting on the left, live PDF preview on the right, auto-compile](./docs/screenshots/01-editor-vorschau.png)
 

@@ -14,8 +14,8 @@ ohne Terminal, ohne Cloud, ohne Begleit-PC. TeXslate vereint Editor, einen
 Oberfläche, mit eingedeutschten Fehlermeldungen und einem **optionalen**
 KI-Assistenten (eigener API-Schlüssel, standardmäßig aus).
 
-Die App gibt es auf **Englisch (Standard) und Deutsch**; sie folgt automatisch
-deiner Gerätesprache.
+Die App gibt es auf **Englisch (Standard), Deutsch und vereinfachtem Chinesisch**;
+sie folgt automatisch deiner Gerätesprache.
 
 ![TeXslate: LaTeX-Editor mit Syntax-Hervorhebung links, Live-PDF-Vorschau rechts, Auto-Compile](./docs/screenshots-de/01-editor-vorschau.png)
 

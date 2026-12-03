@@ -1,0 +1,3 @@
+* New: Simplified Chinese UI (简体中文), translated and reviewed by 10hihi01. LaTeX error explanations and AI assistant error messages stay in English there for now.
+* Save and Ctrl+S now also work while a compile is running.
+* The document outline now follows the app language (it was always German before).
