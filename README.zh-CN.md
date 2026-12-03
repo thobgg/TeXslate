@@ -2,19 +2,19 @@
   <img src="./docs/wordmark.png" alt="TeXslate" width="440">
 </p>
 
-<p align="center"><strong>面向 Android 的原生 LaTeX/XeTeX 编辑器——平板优先。</strong></p>
+<p align="center"><strong>面向 Android 的原生 LaTeX/XeTeX 编辑器 —— 平板优先。</strong></p>
 
 <p align="center">🇬🇧 <a href="./README.md">English</a> · 🇩🇪 <a href="./README.de.md">Deutsch</a> · 🇨🇳 <strong>简体中文</strong></p>
 
 <p align="center"><a href="https://f-droid.org/packages/de.bgg_home.texslate/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80"></a></p>
 
-直接在平板上编写 LaTeX，并在一旁实时查看 PDF 渲染结果——无需终端、完全本地、无需配套电脑。TeXslate 将编辑器、**设备端**编译器和 PDF 预览整合进一个原生 Android 应用中，并提供本地化错误输出以及**可选的** AI 助手（自备 API 密钥，默认关闭）。
+直接在平板上编写 LaTeX，并在一旁实时查看 PDF 渲染结果 —— 无需终端、完全本地、无需配套电脑。TeXslate 将编辑器、**设备端**编译器和 PDF 预览整合进一个原生 Android 应用中，并提供本地化错误输出以及**可选的** AI 助手（自备 API 密钥，默认关闭）。
 
 应用提供**英语（默认）、德语和简体中文**界面；它会根据你的设备语言自动调整。
 
 ![TeXslate：左侧为带语法高亮的 LaTeX 编辑器，右侧为实时 PDF 预览，自动编译](./docs/screenshots/01-editor-vorschau.png)
 
-_平板上的分屏视图：左侧为 LaTeX 编辑器，右侧为实时渲染的 PDF——一个真实的多文件项目（`\input`），通过归纳法证明一般二项式定理，在本地经 Tectonic 编译。_
+_平板上的分屏视图：左侧为 LaTeX 编辑器，右侧为实时渲染的 PDF —— 一个真实的多文件项目（`\input`），通过归纳法证明一般二项式定理，在本地经 Tectonic 编译。_
 
 ![TeXslate：\setmainfont 按名称解析内置字体和系统字体](./docs/screenshots/04-fonts-setmainfont.png)
 
