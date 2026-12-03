@@ -34,6 +34,9 @@
     <string name="goto_line_title">Go to line</string>
     <string name="goto_line_label">Line (1–%1$d)</string>
     <string name="goto_line_jump">Go</string>
+    <string name="outline_title">Document outline</string>
+    <string name="outline_empty">No sections found. \\section{…}, \\subsection{…} etc. appear here; tap one to jump to it.</string>
+    <string name="outline_line">line %1$d</string>
 
     <!-- Search &amp; replace -->
     <string name="search_hint">Search</string>

@@ -32,6 +32,9 @@
     <string name="goto_line_title">Gehe zu Zeile</string>
     <string name="goto_line_label">Zeile (1–%1$d)</string>
     <string name="goto_line_jump">Springen</string>
+    <string name="outline_title">Dokumentstruktur</string>
+    <string name="outline_empty">Keine Abschnitte gefunden. \\section{…}, \\subsection{…} usw. erscheinen hier zum Anspringen.</string>
+    <string name="outline_line">Z. %1$d</string>
 
     <!-- Suchen &amp; Ersetzen -->
     <string name="search_hint">Suchen</string>
