@@ -35,7 +35,7 @@
     <string name="goto_line_label">行（1–%1$d）</string>
     <string name="goto_line_jump">跳转</string>
     <string name="outline_title">文档大纲</string>
-    <string name="outline_empty">未找到章节。\\section{…}、\\subsection{…} 等会显示在这里，点击即可跳转。</string>
+    <string name="outline_empty">未找到章节。\\section{…}、\\subsection{…} 等会显示在这里，点击其中一项即可跳转。</string>
     <string name="outline_line">第 %1$d 行</string>
 
     <!-- 查找与替换 -->
