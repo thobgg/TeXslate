@@ -19,8 +19,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import de.bgg_home.texslate.R
 
 /**
  * Dokumentstruktur (Gliederung) wie in Kile: die Sektionsbefehle des aktuellen
@@ -82,14 +84,13 @@ fun OutlineSheet(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp),
         ) {
             Text(
-                "Dokumentstruktur",
+                stringResource(R.string.outline_title),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(vertical = 8.dp),
             )
             if (entries.isEmpty()) {
                 Text(
-                    "Keine Abschnitte gefunden. \\section{…}, \\subsection{…} usw. " +
-                        "erscheinen hier zum Anspringen.",
+                    stringResource(R.string.outline_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 8.dp),
@@ -123,7 +124,7 @@ fun OutlineSheet(
                                     modifier = Modifier.weight(1f).padding(end = 8.dp),
                                 )
                                 Text(
-                                    "Z. ${entry.line}",
+                                    stringResource(R.string.outline_line, entry.line),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
