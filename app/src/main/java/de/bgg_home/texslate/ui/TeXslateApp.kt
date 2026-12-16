@@ -131,6 +131,7 @@ import de.bgg_home.texslate.ai.AiSettings
 import de.bgg_home.texslate.compile.CompileError
 import de.bgg_home.texslate.compile.LatexCompiler
 import de.bgg_home.texslate.editor.AltGrInput
+import de.bgg_home.texslate.editor.DeadKeyInput
 import de.bgg_home.texslate.editor.EditorTextSize
 import io.github.rosemoe.sora.event.TextSizeChangeEvent
 import de.bgg_home.texslate.editor.LatexEditor
@@ -330,6 +331,7 @@ fun TeXslateApp(
 
     // Referenz auf den konkreten Editor (für das Auslesen des Textes beim Compile).
     var editor by remember { mutableStateOf<CodeEditor?>(null) }
+    val deadKeys = remember { DeadKeyInput() }
     var compiling by remember { mutableStateOf(false) }
     // Erster Compile pro Installation lädt einmalig das Tectonic-Paket-Bundle
     // (kann auf schwacher Hardware/langsamem Netz ~1 Min dauern) → Hinweis zeigen.
@@ -964,6 +966,15 @@ fun TeXslateApp(
     // Activity reicht jede Taste zuerst hierher, noch vor dem Editor – sonst
     // schluckt sora z. B. Strg+Enter als Zeilenumbruch.
     fun handleShortcut(event: KeyEvent): Boolean {
+        // Tote Tasten (^ ´ `) selbst verbinden, sora markiert nur das Zeichen davor (Issue #19).
+        val focused = editor?.takeIf { it.hasFocus() && it.isEditable }
+        if (focused != null) {
+            val dead = deadKeys.onKey(event)
+            dead.text?.let { focused.commitText(it) }
+            if (dead.consumed) return true
+        } else {
+            deadKeys.reset()
+        }
         // AltGr-Zeichen (\ { } [ ] …) selbst einfügen, sora verwirft sie (Issue #11).
         AltGrInput.text(event)?.let { text ->
             val ed = editor

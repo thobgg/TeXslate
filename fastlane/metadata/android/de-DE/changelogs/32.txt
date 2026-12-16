@@ -1,3 +1,4 @@
 * Neu: Oberfläche auf vereinfachtem Chinesisch (简体中文), übersetzt und gegengelesen von 10hihi01. Die Erklärungen zu LaTeX-Fehlern und die Fehlermeldungen des KI-Assistenten erscheinen dort vorerst auf Englisch.
 * Speichern und Strg+S funktionieren jetzt auch, während ein Kompilierlauf läuft.
-* Die Dokumentstruktur folgt jetzt der App-Sprache (war bisher immer deutsch).
+* Die Dokumentstruktur folgt jetzt der App-Sprache.
+* Hardware-Tastatur: Tote Tasten wie ^ ´ ` schreiben jetzt wie am PC (^ dann 2 ergibt ^2); bisher wurde nur das Zeichen davor markiert (#19).
