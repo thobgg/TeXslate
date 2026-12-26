@@ -209,6 +209,76 @@ struct CompileErr {
     log: String,
 }
 
+/// Sammelt, was Tectonic neben dem TeX-Log meldet („downloading …", „open of
+/// input … failed", Warnungen des Bundle-Abrufs). Mit dem früheren
+/// `NoopStatusBackend` ging das alles verloren – und damit bei Fehlern VOR dem
+/// eigentlichen TeX-Lauf jede Spur der Ursache (Issue #20).
+#[derive(Default)]
+struct CollectingStatus {
+    lines: Vec<String>,
+}
+
+impl tectonic::status::StatusBackend for CollectingStatus {
+    fn report(
+        &mut self,
+        kind: tectonic::status::MessageKind,
+        args: std::fmt::Arguments,
+        err: Option<&tectonic_errors::Error>,
+    ) {
+        use tectonic::status::MessageKind;
+        let prefix = match kind {
+            MessageKind::Note => "note",
+            MessageKind::Warning => "warning",
+            MessageKind::Error => "error",
+        };
+        self.lines.push(format!("{}: {}", prefix, args));
+        if let Some(e) = err {
+            // Die ganze Ursachenkette, nicht nur die oberste Meldung.
+            for cause in e.chain() {
+                self.lines.push(format!("  caused by: {}", cause));
+            }
+        }
+    }
+
+    fn dump_error_logs(&mut self, output: &[u8]) {
+        self.lines.push(String::from_utf8_lossy(output).into_owned());
+    }
+}
+
+/// Baut das Protokoll für einen FEHLGESCHLAGENEN Lauf zusammen.
+///
+/// `document.log` gibt es nur, wenn der eigentliche TeX-Lauf erreicht wurde.
+/// Scheitert schon die Format-Erzeugung beim ersten Kompilieren, kehrt Tectonic
+/// vorher zurück und schreibt nichts auf die Platte – die TeX-Ausgabe steht dann
+/// nur im Speicher (`stdout`). Die nehmen wir in diesem Fall als Protokoll, so
+/// wie es Tectonics eigenes Kommandozeilenprogramm tut. Darunter folgen die
+/// Fehlerkette der Engine (`chain`: oberste Meldung zuerst, dann ihre Ursachen)
+/// und die gesammelten Statusmeldungen.
+fn failure_log(document_log: &str, stdout: &[u8], chain: &[String], status: &[String]) -> String {
+    let mut out = String::new();
+    if !document_log.trim().is_empty() {
+        out.push_str(document_log);
+    } else if !stdout.is_empty() {
+        out.push_str(&String::from_utf8_lossy(stdout));
+    }
+    if !chain.is_empty() || !status.is_empty() {
+        if !out.is_empty() && !out.ends_with('\n') {
+            out.push('\n');
+        }
+        out.push_str("\n--- Tectonic ---\n");
+        for (i, c) in chain.iter().enumerate() {
+            out.push_str(if i == 0 { "error: " } else { "  caused by: " });
+            out.push_str(c);
+            out.push('\n');
+        }
+        for s in status {
+            out.push_str(s);
+            out.push('\n');
+        }
+    }
+    out
+}
+
 /// Der eigentliche Compile über den Tectonic-Treiber. Getrennt von der
 /// JNI-Funktion, damit die JNI-Schicht dünn bleibt.
 fn compile_to_dir(
@@ -220,7 +290,6 @@ fn compile_to_dir(
 ) -> Result<CompileOk, CompileErr> {
     use tectonic::config::PersistentConfig;
     use tectonic::driver::{OutputFormat, ProcessingSessionBuilder};
-    use tectonic::status::NoopStatusBackend;
     use tectonic::unstable_opts::UnstableOptions;
 
     // Wie in tectonicCompile: Tectonics Cache (app_dirs2/XDG) aufs beschreibbare
@@ -243,7 +312,12 @@ fn compile_to_dir(
 
     let out_dir = Path::new(dir);
 
-    let mut status = NoopStatusBackend::default();
+    let mut status = CollectingStatus::default();
+
+    // Ein Log aus einem früheren Lauf darf nicht als Ergebnis DIESES Laufs
+    // durchgehen: bricht Tectonic vor dem TeX-Lauf ab, schreibt es kein neues.
+    let log_path = out_dir.join("document.log");
+    let _ = std::fs::remove_file(&log_path);
 
     let config = PersistentConfig::open(false)
         .map_err(|e| err_no_log(format!("Konfiguration öffnen fehlgeschlagen: {}", e)))?;
@@ -298,7 +372,11 @@ fn compile_to_dir(
     let run_result = session.run(&mut status);
 
     // Das TeX-Log liegt jetzt (dank keep_logs) als document.log im out_dir.
-    let log = std::fs::read_to_string(out_dir.join("document.log")).unwrap_or_default();
+    // Verlusttolerant lesen: ein einzelnes ungültiges UTF-8-Byte (TeX schreibt
+    // Bytes, keine Zeichen) darf nicht das ganze Protokoll leeren.
+    let log = std::fs::read(&log_path)
+        .map(|b| String::from_utf8_lossy(&b).into_owned())
+        .unwrap_or_default();
 
     match run_result {
         Ok(()) => {
@@ -323,10 +401,15 @@ fn compile_to_dir(
                 log,
             })
         }
-        Err(e) => Err(CompileErr {
-            message: format!("{}", e),
-            log,
-        }),
+        Err(e) => {
+            // `{}` zeigt nur die oberste Meldung; die ganze Kette gehört ins Protokoll.
+            let chain: Vec<String> = e.iter().map(|c| c.to_string()).collect();
+            let stdout = session.get_stdout_content();
+            Err(CompileErr {
+                message: format!("{}", e),
+                log: failure_log(&log, &stdout, &chain, &status.lines),
+            })
+        }
     }
 }
 
@@ -348,5 +431,43 @@ fn err_no_log(message: String) -> CompileErr {
     CompileErr {
         message,
         log: String::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::failure_log;
+
+    #[test]
+    fn nimmt_die_tex_ausgabe_wenn_kein_log_geschrieben_wurde() {
+        let out = failure_log(
+            "",
+            b"! I can't find file `latex.ltx'.\nl.1 \\input latex.ltx\n",
+            &[],
+            &["warning: open of input latex.ltx failed".to_string()],
+        );
+        assert!(out.starts_with("! I can't find file `latex.ltx'."));
+        assert!(out.contains("--- Tectonic ---"));
+        assert!(out.contains("warning: open of input latex.ltx failed"));
+    }
+
+    #[test]
+    fn verdoppelt_das_log_nicht_wenn_document_log_da_ist() {
+        let out = failure_log("! Undefined control sequence.\n", b"! Undefined control sequence.\n", &[], &[]);
+        assert_eq!(out, "! Undefined control sequence.\n");
+    }
+
+    #[test]
+    fn haengt_die_fehlerkette_an() {
+        let chain = ["halted".to_string(), "connection reset".to_string()];
+        let out = failure_log("", b"", &chain, &[]);
+        assert_eq!(out, "\n--- Tectonic ---\nerror: halted\n  caused by: connection reset\n");
+    }
+
+    #[test]
+    fn kaputtes_utf8_leert_das_protokoll_nicht() {
+        let out = failure_log("", b"! Fehler \xff hier\n", &[], &[]);
+        assert!(out.contains("! Fehler"));
+        assert!(out.contains("hier"));
     }
 }

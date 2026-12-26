@@ -3323,6 +3323,7 @@ version = "0.1.0"
 dependencies = [
  "jni",
  "tectonic",
+ "tectonic_errors",
 ]
 
 [[package]]

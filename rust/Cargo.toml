@@ -20,3 +20,8 @@ jni = "0.21"
 # vcpkg — Build braucht daher: TECTONIC_DEP_BACKEND=vcpkg, VCPKGRS_TRIPLET,
 # VCPKG_ROOT gesetzt (siehe build-native.sh).
 tectonic = { version = "0.16", features = ["native-tls-vendored"] }
+
+# Nur für den Fehlertyp in der Signatur von StatusBackend::report (unser
+# sammelndes Status-Backend in lib.rs). Dieselbe Version, die Tectonic selbst
+# zieht – kein zusätzlicher Code im Build.
+tectonic_errors = "0.3"
