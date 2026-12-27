@@ -135,6 +135,43 @@ patch_xetex_print_glyph_name() {
     echo "  WARN: print_glyph_name-Fix nicht angewandt (Quelltext der Crate abweichend?)."
   fi
 }
+# ── Bundle-Fix (beschaedigte Dateien im Cache nach Verbindungsabbruch, #20) ───
+# tectonic_bundles 0.4.1 laedt jede Bundle-Datei mit bis zu drei Versuchen, leert
+# den Puffer zwischen den Versuchen aber nicht: bricht ein Download mittendrin ab
+# und gelingt der naechste, landet "halbe Datei + ganze Datei" im Cache – ohne
+# Laengenpruefung und fuer immer (der Cache nimmt vorhandene Dateien ungeprueft).
+# Danach scheitert jeder Lauf, z.B. mit "Missing number" beim Einlesen von
+# UnicodeData.txt oder "Font ... not loadable". Wir
+#   (a) leeren den Puffer vor jedem Versuch (wie upstream ab 0.4.2 fuer itar),
+#   (b) werten eine falsche Laenge als fehlgeschlagenen Versuch,
+#   (c) verwerfen Cache-Dateien, deren Groesse nicht zum Bundle-Index passt, damit
+#       bereits beschaedigte Caches sich beim naechsten Lauf selbst reparieren.
+patch_bundles_retry_buffer() {
+  local d
+  d="$(ls -d "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/tectonic_bundles-*/src 2>/dev/null | head -1 || true)"
+  if [ -z "$d" ]; then
+    echo "  retry-buffer-Fix: Quelle noch nicht im cargo-Cache."
+    return 0
+  fi
+  if grep -q 'retry-buffer fix' "$d/itar.rs" && grep -q 'cache-length fix' "$d/cache.rs"; then
+    echo "  retry-buffer-Fix: bereits angewandt."
+    return 0
+  fi
+  # (a) Puffer vor jedem Versuch leeren – itar (unser Weg) und ttb_net.
+  perl -0777 -pi -e 's#(// Get file with retries\n[ \t]*for i in 0\.\.NET_RETRY_ATTEMPTS \{\n)#$1            v.clear(); // retry-buffer fix: drop the partial data of a failed attempt\n#' "$d/itar.rs" "$d/ttb_net.rs"
+  # (b) falsche Laenge = fehlgeschlagener Versuch (nur itar kennt die Laenge).
+  perl -0777 -pi -e "$(cat <<'PERL'
+s#match stream\.read_to_end\(&mut v\) \{\n([ \t]*)Ok\(_\) => \{\}#match stream.read_to_end(&mut v) {\n$1Ok(_) => {\n$1    // retry-buffer fix: a body of the wrong length is a failed attempt\n$1    if v.len() != info.length {\n$1        tt_warning!(status, "incomplete download of \\"{}\\" ({} of {} bytes) ({}/{NET_RETRY_ATTEMPTS})", info.name, v.len(), info.length, i+1);\n$1        thread::sleep(Duration::from_millis(NET_RETRY_SLEEP_MS));\n$1        continue;\n$1    }\n$1}#
+PERL
+)" "$d/itar.rs"
+  # (c) Cache-Dateien gegen die Laenge aus dem Index pruefen.
+  perl -0777 -pi -e 's#(    /// Return the name of this file\n    fn name\(&self\) -> &str;\n)#$1\n    /// cache-length fix: exact size of this file in the bundle, if the index knows it.\n    fn expected_len(&self) -> Option<u64> {\n        None\n    }\n#' "$d/lib.rs"
+  perl -0777 -pi -e 's#(impl FileInfo for ItarFileInfo \{\n)#$1    // cache-length fix\n    fn expected_len(&self) -> Option<u64> {\n        Some(self.length as u64)\n    }\n#' "$d/itar.rs"
+  perl -0777 -pi -e 's#        OpenResult::Ok\(\(target\.exists\(\), info\)\)#        // cache-length fix: a cached file whose size differs from the index is\n        // damaged (interrupted download) -> drop it so that it is fetched again.\n        let mut in_cache = target.exists();\n        if in_cache {\n            if let (Some(want), Ok(meta)) = (info.expected_len(), fs::metadata(&target)) {\n                if meta.len() != want {\n                    let _ = fs::remove_file(&target);\n                    in_cache = false;\n                }\n            }\n        }\n        OpenResult::Ok((in_cache, info))#' "$d/cache.rs"
+  echo "  retry-buffer-Fix: angewandt -> $d"
+  rm -rf "$PROJECT_DIR"/rust/target/*/release/build/tectonic_bundles-* \
+         "$PROJECT_DIR"/rust/target/*/release/deps/*tectonic_bundles* 2>/dev/null || true
+}
 # Crate-Quellen zuerst holen: auf einer frischen Maschine (F-Droid-Buildserver)
 # ist die Registry leer, und die Patches unten liefen frueher stumm ins Leere
 # ("kommt beim ersten Build") -> .so ohne die Android-Crash-Fixes. Deshalb
@@ -153,6 +190,7 @@ done
 
 patch_xetex_print_glyph_name
 patch_bridge_double_close
+patch_bundles_retry_buffer
 # Beide Fixes sind Pflicht — ein Build ohne sie stuerzt auf Android bei
 # unicode-math bzw. beim doppelten Schliessen einer Ausgabe ab.
 for f in "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/tectonic_engine_xetex-*/xetex/xetex-ext.c; do
@@ -160,6 +198,16 @@ for f in "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/tectonic_engine_xetex-*/xe
 done
 for f in "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/tectonic_bridge_core-*/src/lib.rs; do
   [ -f "$f" ] && grep -q 'double-close fix' "$f" || { echo "FEHLER: double-close-Fix fehlt in $f" >&2; exit 1; }
+done
+
+# Der Bundle-Fix besteht aus fuenf Eingriffen – jeder einzelne muss sitzen.
+for d in "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/tectonic_bundles-*/src; do
+  [ "$(grep -c 'retry-buffer fix' "$d/itar.rs")" = "2" ] \
+    && [ "$(grep -c 'retry-buffer fix' "$d/ttb_net.rs")" = "1" ] \
+    && [ "$(grep -c 'cache-length fix' "$d/itar.rs")" = "1" ] \
+    && [ "$(grep -c 'cache-length fix' "$d/lib.rs")" = "1" ] \
+    && [ "$(grep -c 'cache-length fix' "$d/cache.rs")" = "1" ] \
+    || { echo "FEHLER: retry-buffer-/cache-length-Fix unvollstaendig in $d" >&2; exit 1; }
 done
 
 # ── ABI → vcpkg-Triplet + NDK-Lib-Verzeichnis (für libc++_shared.so) ─────────
