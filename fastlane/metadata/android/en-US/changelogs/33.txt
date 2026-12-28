@@ -1,0 +1,2 @@
+* Fixed: if the connection dropped while TeX files were being downloaded, a damaged file could stay in the cache, and every later compile failed. Such files are now detected and downloaded again (#20).
+* The log now shows the complete error even when compiling stops before the TeX run, including download errors (#20).

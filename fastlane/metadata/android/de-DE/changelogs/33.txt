@@ -1,0 +1,2 @@
+* Behoben: Brach die Verbindung beim Herunterladen von TeX-Dateien ab, konnte eine beschädigte Datei im Cache bleiben, und jedes weitere Kompilieren schlug fehl. Solche Dateien werden jetzt erkannt und neu geladen (#20).
+* Das Protokoll zeigt den vollständigen Fehler jetzt auch, wenn das Kompilieren vor dem TeX-Lauf abbricht, einschließlich Download-Fehlern (#20).
