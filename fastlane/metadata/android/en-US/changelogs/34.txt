@@ -1,0 +1,1 @@
+* Fixed: when the server with the TeX files was throttled or blocked, compiling failed with "File `article.cls' not found" although the files were already stored on the device. The stored files are now used in that case (#21).

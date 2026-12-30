@@ -1,0 +1,1 @@
+* Behoben: War der Server mit den TeX-Dateien gedrosselt oder blockiert, scheiterte das Kompilieren mit „File `article.cls' not found“, obwohl die Dateien längst auf dem Gerät lagen. In diesem Fall werden jetzt die gespeicherten Dateien verwendet (#21).
