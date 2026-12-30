@@ -172,6 +172,31 @@ PERL
   rm -rf "$PROJECT_DIR"/rust/target/*/release/build/tectonic_bundles-* \
          "$PROJECT_DIR"/rust/target/*/release/deps/*tectonic_bundles* 2>/dev/null || true
 }
+# ── Bundle-Fix (halb geladenes Bundle-Verzeichnis, #21) ─────────────────────
+# tectonic_bundles 0.4.1 laedt bei jedem Lauf zuerst das Verzeichnis (Index) des
+# Bundles aus dem Netz, um dessen Pruefsumme zu lesen. Reisst dieser Abruf
+# mittendrin ab (gedrosselter oder blockierter Server), bleiben die bis dahin
+# gelesenen Zeilen im Speicher stehen und der Index gilt als geladen. Der Cache
+# liest seinen vollstaendigen Index dann nicht mehr ein, und Dateien, die laengst
+# im Cache liegen, gelten als nicht vorhanden ("File `article.cls' not found").
+# Ganz ohne Netz tritt das nicht auf (der Abruf scheitert vor der ersten Zeile).
+# Wir uebernehmen den Index erst, wenn er vollstaendig gelesen ist.
+patch_bundles_partial_index() {
+  local d
+  d="$(ls -d "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/tectonic_bundles-*/src 2>/dev/null | head -1 || true)"
+  if [ -z "$d" ]; then
+    echo "  partial-index-Fix: Quelle noch nicht im cargo-Cache."
+    return 0
+  fi
+  if grep -q 'partial-index fix' "$d/itar.rs"; then
+    echo "  partial-index-Fix: bereits angewandt."
+    return 0
+  fi
+  perl -0777 -pi -e 's#        self\.content\.clear\(\);\n(\n        for line in BufReader::new\(reader\)\.lines\(\) \{.*?\n)                self\.content\.insert\((.*?\n        \}\n)        Ok\(\(\)\)\n#        // partial-index fix: fill a fresh map and take it over only when the\n        // whole index was read; an interrupted download must not leave a\n        // half-filled index behind that counts as initialized.\n        let mut content = HashMap::new();\n$1                content.insert($2        self.content = content; // partial-index fix\n        Ok(())\n#s' "$d/itar.rs"
+  echo "  partial-index-Fix: angewandt -> $d"
+  rm -rf "$PROJECT_DIR"/rust/target/*/release/build/tectonic_bundles-* \
+         "$PROJECT_DIR"/rust/target/*/release/deps/*tectonic_bundles* 2>/dev/null || true
+}
 # Crate-Quellen zuerst holen: auf einer frischen Maschine (F-Droid-Buildserver)
 # ist die Registry leer, und die Patches unten liefen frueher stumm ins Leere
 # ("kommt beim ersten Build") -> .so ohne die Android-Crash-Fixes. Deshalb
@@ -191,6 +216,7 @@ done
 patch_xetex_print_glyph_name
 patch_bridge_double_close
 patch_bundles_retry_buffer
+patch_bundles_partial_index
 # Beide Fixes sind Pflicht — ein Build ohne sie stuerzt auf Android bei
 # unicode-math bzw. beim doppelten Schliessen einer Ausgabe ab.
 for f in "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/tectonic_engine_xetex-*/xetex/xetex-ext.c; do
@@ -208,6 +234,8 @@ for d in "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/tectonic_bundles-*/src; do
     && [ "$(grep -c 'cache-length fix' "$d/lib.rs")" = "1" ] \
     && [ "$(grep -c 'cache-length fix' "$d/cache.rs")" = "1" ] \
     || { echo "FEHLER: retry-buffer-/cache-length-Fix unvollstaendig in $d" >&2; exit 1; }
+  [ "$(grep -c 'partial-index fix' "$d/itar.rs")" = "2" ] \
+    || { echo "FEHLER: partial-index-Fix fehlt in $d" >&2; exit 1; }
 done
 
 # ── ABI → vcpkg-Triplet + NDK-Lib-Verzeichnis (für libc++_shared.so) ─────────
