@@ -1,0 +1,2 @@
+* Faster when the server with the TeX files is blocked or slow: if all files are already on the device, TeXslate no longer contacts the server and compiles right away (#21).
+* Clearer message: if a package cannot be downloaded, TeXslate now says so and points to the internet connection instead of suggesting to open a project folder.

@@ -1,0 +1,2 @@
+* Schneller, wenn der Server mit den TeX-Dateien blockiert oder langsam ist: Liegen alle Dateien schon auf dem Gerät, fragt TeXslate den Server nicht mehr und kompiliert sofort (#21).
+* Klarere Meldung: Lässt sich ein Paket nicht herunterladen, sagt TeXslate das jetzt und verweist auf die Internetverbindung, statt einen Projektordner zu empfehlen.
