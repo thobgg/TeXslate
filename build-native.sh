@@ -197,6 +197,66 @@ patch_bundles_partial_index() {
   rm -rf "$PROJECT_DIR"/rust/target/*/release/build/tectonic_bundles-* \
          "$PROJECT_DIR"/rust/target/*/release/deps/*tectonic_bundles* 2>/dev/null || true
 }
+# ── Bundle-Fix (Cache zuerst: kein Netzabruf, solange nichts fehlt, #21) ─────
+# tectonic_bundles 0.4.1 holt bei JEDEM Lauf die Pruefsumme des Bundles vom
+# Server und laedt dafuer das ganze Verzeichnis (Index, 1,3 MB). Bei gutem Netz
+# kostet das Zeit und Datenvolumen; bleibt die Verbindung stehen (gedrosselter
+# Server), wartet jeder Lauf 30 s, obwohl alle Dateien im Cache liegen. Wir
+#   (a) fragen den Server beim Oeffnen nicht mehr, wenn die Pruefsumme des
+#       Bundles schon im Cache steht,
+#   (b) holen stattdessen erst unmittelbar vor dem ersten Download eines Laufs
+#       den aktuellen Index samt Pruefsumme (wie upstream beim Oeffnen). Liefert
+#       der Server inzwischen ein anderes Bundle, stellt sich der Cache darauf
+#       um (neuer Index, neue Pruefsumme, eigenes Datenverzeichnis). Scheitert
+#       der Abgleich, geht es wie upstream mit dem Index aus dem Cache weiter:
+#       ueber eine gedrosselte Verbindung kommt eine kleine Datei oft noch durch,
+#   (c) brechen nach einem gescheiterten Datei-Download die weiteren Downloads
+#       desselben Laufs sofort ab, statt fuer jede Datei erneut auf die
+#       Zeitgrenze zu warten,
+#   (d) verwerfen einen leeren, unlesbaren oder abgeschnittenen Index im Cache (er wuerde jetzt
+#       alle Dateien dauerhaft verstecken) und laden ihn neu; eine unlesbare
+#       Pruefsummen-Datei zaehlt als nicht vorhanden,
+#   (e) bauen in itar.rs die Verbindung vor dem Bereichsabruf auf; bisher tat das
+#       nur der Index-Abruf, der jetzt entfallen kann (sonst unwrap auf None).
+# Bekannte Grenze: Ein Bundle-Wechsel auf dem Server faellt erst auf, wenn eine
+# Datei fehlt, die der Index im Cache kennt. Eine Datei, die es nur im neuen
+# Bundle gibt, wird bis dahin nicht gefunden (upstream merkt es beim Oeffnen).
+# Die perl-Zeilen sind mit einem Hilfsskript aus den woertlichen Quelltextstellen
+# erzeugt; jede Datei hat ihre eigene Sperre, damit ein abgebrochener Lauf nichts
+# doppelt einsetzt.
+patch_bundles_cache_first() {
+  local d
+  d="$(ls -d "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/tectonic_bundles-*/src 2>/dev/null | head -1 || true)"
+  if [ -z "$d" ]; then
+    echo "  cache-first-Fix: Quelle noch nicht im cargo-Cache."
+    return 0
+  fi
+  if grep -q 'cache-first fix' "$d/cache.rs" && grep -q 'cache-first fix' "$d/itar.rs"; then
+    echo "  cache-first-Fix: bereits angewandt."
+    return 0
+  fi
+  if ! grep -q 'cache-first fix' "$d/cache.rs"; then
+    perl -0777 -pi -e "$(cat <<'PERL'
+s#                        Some\(\n                            DigestData::from_str\(&digest_text\)\n                                \.with_context\(\|\| format!\("while parsing hash `\{digest_text\}`"\)\)\?,\n                        \)\n#                        // cache-first fix: an unreadable hash file (unclean shutdown,\n                        // full storage) counts as no hash; it is fetched and written again.\n                        DigestData::from_str(&digest_text).ok()\n#;
+s#    bundle_hash: DigestData,\n\}\n#    bundle_hash: DigestData,\n\n    /// cache-first fix: where the bundle hash is stored, whether the bundle was\n    /// compared with the server during this run, and whether the network\n    /// already failed during this run.\n    hash_file: PathBuf,\n    digest_checked: bool,\n    net_failed: bool,\n}\n#;
+s#        let live_hash = bundle\.get_digest\(\);\n#        // cache-first fix: with a known bundle, do not touch the network here.\n        // The bundle is compared with the server only when a file must be fetched.\n        let digest_checked = saved_hash.is_none();\n        let live_hash = if saved_hash.is_some() {\n            Err(tectonic_errors::anyhow::anyhow!("digest check deferred"))\n        } else {\n            bundle.get_digest()\n        };\n#;
+s#            cache_root,\n            bundle_hash,\n        \};\n#            cache_root,\n            bundle_hash,\n            hash_file, // cache-first fix\n            digest_checked,\n            net_failed: false,\n        };\n#;
+s#            self\.bundle\n                \.initialize_index\(&mut file\)\n                \.with_context\(\|\| format!\("while inititalizing index using cached \{target:\?\}"\)\)\?;\n        \} else \{\n#            // cache-first fix: an empty or unreadable cached index would hide every\n            // file for good, now that the index is no longer fetched on each run:\n            // drop it and fetch it again.\n            let usable = self.bundle.initialize_index(&mut file).is_ok()\n                && self.bundle.index().is_initialized();\n            if !usable {\n                drop(file);\n                fs::remove_file(&target)\n                    .with_context(|| format!("while removing unusable index {target:?}"))?;\n                return self.ensure_index();\n            }\n        } else {\n            if self.net_failed {\n                bail!("no connection to the TeX bundle server (an earlier download in this run failed)");\n            }\n#;
+s#    \/\/\/ Get a FileInfo from a name\.\n#    /// cache-first fix: fetch the current index from the server and compare the\n    /// bundle hash with the one our cache belongs to. If the server now serves\n    /// a different bundle, switch the cache over to it, as upstream does when\n    /// the bundle is opened. Files already read in this run stay as they are.\n    fn check_live_bundle(&mut self) -> Result<()> {\n        let tmp = self.cache_root.join(format!(\n            "data/{}.index-live-pid{}",\n            self.bundle_hash,\n            process::id()\n        ));\n        let res = self.check_live_bundle_inner(&tmp);\n        let _ = fs::remove_file(&tmp);\n        if res.is_err() {\n            // The index in memory may already be the one from the server while\n            // the cache still belongs to the old bundle: go back to the cached one.\n            let cached = self\n                .cache_root\n                .join(format!("data/{}.index", self.bundle_hash));\n            let restored = match File::open(&cached) {\n                Ok(mut f) => self.bundle.initialize_index(&mut f).is_ok(),\n                Err(_) => false,\n            };\n            if !restored {\n                self.net_failed = true;\n            }\n        }\n        res\n    }\n\n    fn check_live_bundle_inner(&mut self, tmp: &Path) -> Result<()> {\n        {\n            let mut reader = self\n                .bundle\n                .get_index_reader()\n                .context("while getting index reader")?;\n            let mut file = File::create(tmp)\n                .with_context(|| format!("while creating index {tmp:?} in cache"))?;\n            io::copy(&mut reader, &mut file)\n                .context("while downloading the bundle index from the server")?;\n        }\n        let mut file =\n            File::open(tmp).with_context(|| format!("while opening index {tmp:?} in cache"))?;\n        self.bundle\n            .initialize_index(&mut file)\n            .context("while reading the index from the server")?;\n        drop(file);\n\n        let live = self.bundle.get_digest()?;\n        if live != self.bundle_hash {\n            ensure_dir!(&self.cache_root.join(format!("data/{live}")));\n            let target = self.cache_root.join(format!("data/{live}.index"));\n            fs::rename(tmp, &target)\n                .with_context(|| format!("while renaming index {tmp:?} to {target:?} in cache"))?;\n            // Write the new hash next to the old one and move it into place, so\n            // that a failed write cannot leave an empty hash file behind.\n            let hash_tmp = self\n                .hash_file\n                .with_extension(format!("tmp-pid{}", process::id()));\n            file_create_write(&hash_tmp, |f| writeln!(f, "{}", &live.to_string()))\n                .with_context(|| format!("while writing bundle hash to {hash_tmp:?}"))?;\n            fs::rename(&hash_tmp, &self.hash_file)\n                .with_context(|| format!("while updating bundle hash in {:?}", self.hash_file))?;\n            self.bundle_hash = live;\n        } else {\n            // Same bundle: keep the index just fetched. This also repairs a\n            // cached index that was cut short by an unclean shutdown.\n            let target = self\n                .cache_root\n                .join(format!("data/{}.index", self.bundle_hash));\n            fs::rename(tmp, &target)\n                .with_context(|| format!("while renaming index {tmp:?} to {target:?} in cache"))?;\n        }\n        Ok(())\n    }\n\n    /// Get a FileInfo from a name.\n#;
+s#    fn get_fileinfo\(&mut self, name: &str\) -> OpenResult<\(bool, T::InfoType\)> \{\n        if let Err\(e\) = self\.ensure_index\(\) \{\n            return OpenResult::Err\(e\);\n        \};\n#    fn get_fileinfo(&mut self, name: &str) -> OpenResult<(bool, T::InfoType)> {\n        if let Err(e) = self.ensure_index() {\n            // cache-first fix: without an index nothing can be found in this run;\n            // do not download it again for every further file.\n            self.net_failed = true;\n            return OpenResult::Err(e);\n        };\n#;
+s#        \/\/ Get the file\.\n        let mut handle = match self\.bundle\.open_fileinfo\(&info, status\) \{\n            OpenResult::Ok\(c\) => c,\n            OpenResult::Err\(e\) => return OpenResult::Err\(e\),\n#        // cache-first fix: after a network failure, do not wait for the timeout\n        // again for every further file of this run.\n        if self.net_failed {\n            return OpenResult::Err(tectonic_errors::anyhow::anyhow!(\n                "no connection to the TeX bundle server (an earlier download in this run failed)"\n            ));\n        }\n        // Before the first download of a run, make sure the server still serves\n        // the bundle our cache belongs to (one attempt per run).\n        let (info, target) = if self.digest_checked {\n            (info, target)\n        } else {\n            self.digest_checked = true;\n            match self.check_live_bundle() {\n                Ok(()) => {\n                    // The index in memory is now the one from the server: look\n                    // the file up again and work out where it belongs.\n                    let name = info.name().to_owned();\n                    let info = match self.bundle.search(&name) {\n                        Some(i) => i,\n                        None => return OpenResult::NotAvailable,\n                    };\n                    let target = self.get_file_path(&info);\n                    if let Err(e) = fs::create_dir_all(target.parent().unwrap()) {\n                        return OpenResult::Err(e.into());\n                    }\n                    if target.exists() {\n                        return OpenResult::Ok(target);\n                    }\n                    (info, target)\n                }\n                Err(e) => {\n                    // Carry on with the cached index, as upstream does when the\n                    // bundle cannot be reached at open: over a throttled\n                    // connection a small file may still get through, and the\n                    // download below has its own retries.\n                    tectonic_status_base::tt_warning!(status, "could not compare the TeX bundle with the server"; e);\n                    if self.net_failed {\n                        return OpenResult::Err(anyhow!("no connection to the TeX bundle server (the bundle index could not be restored)"));\n                    }\n                    (info, target)\n                }\n            }\n        };\n\n        // Get the file.\n        let mut handle = match self.bundle.open_fileinfo(&info, status) {\n            OpenResult::Ok(c) => c,\n            OpenResult::Err(e) => {\n                self.net_failed = true;\n                return OpenResult::Err(e);\n            }\n#;
+PERL
+)" "$d/cache.rs"
+  fi
+  if ! grep -q 'cache-first fix' "$d/itar.rs"; then
+    perl -0777 -pi -e "$(cat <<'PERL'
+s#    fn initialize_index\(&mut self, source: &mut dyn Read\) -> Result<\(\)> \{\n        self\.index\.initialize\(source\)\?;\n        Ok\(\(\)\)\n#    fn initialize_index(&mut self, source: &mut dyn Read) -> Result<()> {\n        self.index.initialize(source)?;\n        // cache-first fix: a complete index always lists the digest file (it is\n        // the last entry). Without it the index was cut short, e.g. by an\n        // unclean shutdown, and would hide every file behind the cut.\n        if !self.index.content.contains_key(digest::DIGEST_NAME) {\n            self.index.content.clear();\n            bail!("incomplete bundle index");\n        }\n        Ok(())\n#;
+s#    \) -> OpenResult<InputHandle> \{\n        match self\.ensure_index\(\) \{\n            Ok\(_\) => \{\}\n            Err\(e\) => return OpenResult::Err\(e\),\n        \};\n\n        let mut v = Vec::with_capacity\(info\.length\);#    ) -> OpenResult<InputHandle> {\n        match self.ensure_index() {\n            Ok(_) => {}\n            Err(e) => return OpenResult::Err(e),\n        };\n        // cache-first fix: the index may come from the cache, then nobody has\n        // connected the reader yet.\n        self.connect_reader();\n\n        let mut v = Vec::with_capacity(info.length);#;
+PERL
+)" "$d/itar.rs"
+  fi
+  echo "  cache-first-Fix: angewandt -> $d"
+}
 # Crate-Quellen zuerst holen: auf einer frischen Maschine (F-Droid-Buildserver)
 # ist die Registry leer, und die Patches unten liefen frueher stumm ins Leere
 # ("kommt beim ersten Build") -> .so ohne die Android-Crash-Fixes. Deshalb
@@ -217,6 +277,7 @@ patch_xetex_print_glyph_name
 patch_bridge_double_close
 patch_bundles_retry_buffer
 patch_bundles_partial_index
+patch_bundles_cache_first
 # Beide Fixes sind Pflicht — ein Build ohne sie stuerzt auf Android bei
 # unicode-math bzw. beim doppelten Schliessen einer Ausgabe ab.
 for f in "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/tectonic_engine_xetex-*/xetex/xetex-ext.c; do
@@ -236,6 +297,27 @@ for d in "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/tectonic_bundles-*/src; do
     || { echo "FEHLER: retry-buffer-/cache-length-Fix unvollstaendig in $d" >&2; exit 1; }
   [ "$(grep -c 'partial-index fix' "$d/itar.rs")" = "2" ] \
     || { echo "FEHLER: partial-index-Fix fehlt in $d" >&2; exit 1; }
+  [ "$(grep -c 'cache-first fix' "$d/cache.rs")" = "8" ] \
+    && [ "$(grep -c 'cache-first fix' "$d/itar.rs")" = "2" ] \
+    || { echo "FEHLER: cache-first-Fix unvollstaendig in $d" >&2; exit 1; }
+done
+
+# cargo bemerkt Aenderungen an Registry-Quellen nicht. Liegt ein uebersetztes
+# tectonic_bundles vor, das aelter ist als die (gepatchten) Quellen – etwa weil
+# ein frueherer Lauf zwischen Patchen und Aufraeumen abbrach oder die Quellen
+# von Hand gepatcht wurden –, wuerde es stillschweigend ohne die Fixes gelinkt.
+for d in "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/tectonic_bundles-*/src; do
+  for r in "$PROJECT_DIR"/rust/target/*/release/deps/libtectonic_bundles-*.rlib; do
+    [ -f "$r" ] || continue
+    for q in cache.rs itar.rs lib.rs ttb_net.rs; do
+      if [ "$d/$q" -nt "$r" ]; then
+        echo "  veraltetes tectonic_bundles-Objekt entfernt: ${r#"$PROJECT_DIR"/}"
+        t="$(dirname "$(dirname "$r")")"
+        rm -rf "$t"/build/tectonic_bundles-* "$t"/deps/*tectonic_bundles*
+        break
+      fi
+    done
+  done
 done
 
 # ── ABI → vcpkg-Triplet + NDK-Lib-Verzeichnis (für libc++_shared.so) ─────────
