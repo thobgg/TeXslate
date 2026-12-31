@@ -231,6 +231,7 @@
     <string name="ai_workspace_id_label">Workspace ID（可选）</string>
     <string name="ai_workspace_id_hint">仅在使用与身份绑定的 Console 密钥时需要（错误信息“anthropic-workspace-id is required”）。Console → Settings → Workspaces。</string>
     <string name="error_missing_sibling_files">未找到：%1$s。此文档不是从项目文件夹中打开的，因此 TeXslate 无法访问它旁边的图片或文件。请将所在文件夹作为项目打开（☰ 菜单 → 文件夹图标），再从那里打开 .tex 文件。</string>
+    <string name="error_bundle_file_not_loaded">无法从 TeX 宏包服务器下载：%1$s。请检查网络连接后重新编译。已下载过的宏包之后可以离线使用。</string>
     <string name="error_empty_document">文档还没有内容：\\begin{document} 与 \\end{document} 之间为空，因此不会生成任何页面。请在其间写入内容后重新编译。</string>
     <string name="compat_fontenc_removed">已为 XeTeX 调整：本次编译跳过了“fontenc”（T1），否则 PDF 中会缺少 %1$s 等字符。用于经典字体的宏包（如 times）可能因此回退到 Latin Modern。</string>
     <string name="settings_section_editor">编辑器</string>

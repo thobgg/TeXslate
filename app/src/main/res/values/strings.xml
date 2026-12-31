@@ -170,6 +170,7 @@
     <string name="eps_placeholder_label">EPS figure (cannot be rendered on Android)</string>
     <string name="note_eps_placeholder">The TeX engine cannot embed EPS here – %1$s was replaced with a placeholder, everything else is typeset normally. Embed as PDF (on your desktop: epstopdf) and the figure appears.</string>
     <string name="error_missing_sibling_files">Not found: %1$s. This document is not open from a project folder, so TeXslate cannot see the pictures or files next to it. Open the containing folder as a project (☰ menu → folder icon) and open the .tex file from there.</string>
+    <string name="error_bundle_file_not_loaded">Could not download from the TeX package server: %1$s. Please check the internet connection and compile again. Packages that were downloaded once keep working offline.</string>
     <string name="error_eps_unsupported">The TeX engine on Android cannot embed EPS figures (that would require Ghostscript): %1$s. Please embed them as PDF or PNG – then the document compiles.</string>
     <string name="error_empty_document">The document has no content yet: there is nothing between \\begin{document} and \\end{document}, so no page is produced. Write something in between and compile again.</string>
     <string name="error_font_not_found">Font “%1$s” not found.</string>

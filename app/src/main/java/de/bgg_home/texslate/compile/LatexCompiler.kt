@@ -134,19 +134,40 @@ object LatexCompiler {
                 // XeTeX sagt nur „Unable to load picture". Der Weg zum Ziel (Ordner als
                 // Projekt öffnen) gehört an die erste Stelle des Fehlerpanels – die
                 // Snackbar beim Öffnen ist da längst verschwunden.
-                val missing = if (projectTree == null) MissingSiblingFiles.inLog(result.log) else emptyList()
-                if (missing.isEmpty()) {
-                    withNotes
+                // Zuerst die Dateien, die am Netz scheiterten (Issue #21): LaTeX meldet
+                // sie genauso als „not found", der Projektordner-Hinweis wäre dort falsch.
+                val notLoaded = BundleDownloadFailures.inLog(result.log)
+                val missing = if (projectTree == null) {
+                    MissingSiblingFiles.inLog(result.log)
+                        .filterNot { BundleDownloadFailures.covers(notLoaded, it) }
                 } else {
-                    val hint = CompileError(
-                        line = null,
-                        message = context.getString(
-                            R.string.error_missing_sibling_files,
-                            missing.joinToString(", "),
-                        ),
-                    )
-                    withNotes.copy(errors = listOf(hint) + withNotes.errors)
+                    emptyList()
                 }
+                val hints = buildList {
+                    if (notLoaded.isNotEmpty()) {
+                        add(
+                            CompileError(
+                                line = null,
+                                message = context.getString(
+                                    R.string.error_bundle_file_not_loaded,
+                                    BundleDownloadFailures.shortList(notLoaded),
+                                ),
+                            ),
+                        )
+                    }
+                    if (missing.isNotEmpty()) {
+                        add(
+                            CompileError(
+                                line = null,
+                                message = context.getString(
+                                    R.string.error_missing_sibling_files,
+                                    missing.joinToString(", "),
+                                ),
+                            ),
+                        )
+                    }
+                }
+                if (hints.isEmpty()) withNotes else withNotes.copy(errors = hints + withNotes.errors)
             } catch (t: UnsatisfiedLinkError) {
                 // Alte .so ohne tectonicCompileToFile → freundlich erklären statt crashen.
                 CompileResult.nativeUnavailable(t)
@@ -214,6 +235,10 @@ object LatexCompiler {
         while (rounds++ < MAX_FONT_FALLBACK_ROUNDS) {
             val missing = result.errors
                 .firstNotNullOfOrNull { LatexLog.fontNotFoundName(it.message) } ?: break
+            // Scheiterte die Schrift am Download (Issue #21), nicht ersetzen: Der
+            // Nachlauf gelänge mit der Ersatzschrift, und der Hinweis aufs Netz ginge
+            // mit dem verworfenen Protokoll verloren.
+            if (BundleDownloadFailures.covers(BundleDownloadFailures.inLog(result.log), missing)) break
             val inSource = FontFallback.replaceMissingFont(current, missing)
             val replacement = if (inSource != null) {
                 current = inSource.first

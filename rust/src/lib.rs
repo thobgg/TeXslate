@@ -279,6 +279,24 @@ fn failure_log(document_log: &str, stdout: &[u8], chain: &[String], status: &[St
     out
 }
 
+/// Die Statuszeilen über nicht geöffnete Eingabedateien samt ihrer Ursachen
+/// („warning: open of input X failed" und die „caused by"-Zeilen darunter).
+fn failed_opens(status: &[String]) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut inside = false;
+    for line in status {
+        if line.starts_with("warning: open of input ") {
+            inside = true;
+        } else if !(inside && line.starts_with("  caused by: ")) {
+            inside = false;
+        }
+        if inside {
+            out.push(line.clone());
+        }
+    }
+    out
+}
+
 /// Der eigentliche Compile über den Tectonic-Treiber. Getrennt von der
 /// JNI-Funktion, damit die JNI-Schicht dünn bleibt.
 fn compile_to_dir(
@@ -395,6 +413,15 @@ fn compile_to_dir(
             } else {
                 String::new()
             };
+            // Auch ein „erfolgreicher" Lauf (Trotz-Fehlern-Modus, optionale Dateien)
+            // kann Dateien nicht bekommen haben. Diese Statuszeilen gehören dann
+            // ins Protokoll, sonst sieht die App nur LaTeX' „File not found".
+            let failed = failed_opens(&status.lines);
+            let log = if failed.is_empty() {
+                log
+            } else {
+                failure_log(&log, &[], &[], &failed)
+            };
             Ok(CompileOk {
                 pdf_path: pdf.to_string_lossy().into_owned(),
                 synctex_path,
@@ -436,7 +463,34 @@ fn err_no_log(message: String) -> CompileErr {
 
 #[cfg(test)]
 mod tests {
-    use super::failure_log;
+    use super::{failed_opens, failure_log};
+
+    #[test]
+    fn failed_opens_nimmt_nur_die_warnung_und_ihre_ursachen() {
+        let status: Vec<String> = [
+            "note: downloading article.cls",
+            "warning: could not compare the TeX bundle with the server",
+            "  caused by: operation timed out",
+            "warning: open of input article.cls failed",
+            "  caused by: failed to download \"article.cls\"; please check your network connection.",
+            "note: something else",
+            "  caused by: not ours",
+            "warning: open of input size10.clo failed",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        assert_eq!(
+            failed_opens(&status),
+            vec![
+                "warning: open of input article.cls failed".to_string(),
+                "  caused by: failed to download \"article.cls\"; please check your network connection."
+                    .to_string(),
+                "warning: open of input size10.clo failed".to_string(),
+            ]
+        );
+        assert!(failed_opens(&["note: downloading x".to_string()]).is_empty());
+    }
 
     #[test]
     fn nimmt_die_tex_ausgabe_wenn_kein_log_geschrieben_wurde() {
